@@ -1,4 +1,5 @@
 'use client';
+import { BrowserTitle } from '@/components/browser-title';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -54,7 +55,7 @@ function ApplyForm() {
 
   return (
     <>
-      <title>{`신청 - ${p.title} | 중구청소년센터`}</title>
+      <BrowserTitle>{`신청 - ${p.title} | 중구청소년센터`}</BrowserTitle>
       <div className="mb-6 rounded-md bg-surface-muted p-4">
         <p className="font-bold">{p.title}</p>
         <p className="mt-1 text-sm text-ink-600">

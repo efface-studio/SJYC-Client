@@ -1,4 +1,5 @@
 'use client';
+import { BrowserTitle } from '@/components/browser-title';
 
 import { ProfilePhoto } from '@/features/profile/profile-photo';
 
@@ -63,7 +64,7 @@ export default function ProfilePage() {
 
   return (
     <>
-      <title>내 정보 | 중구청소년센터</title>
+      <BrowserTitle>내 정보 | 중구청소년센터</BrowserTitle>
       <div className="mb-5">
         <ProfilePhoto userId={user.id} editable />
       </div>

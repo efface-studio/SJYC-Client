@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import { sectionMetadata } from '@/lib/seo';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, ZoomIn } from 'lucide-react';
@@ -8,10 +8,7 @@ import './cafe.css';
 // 안내·사진·메뉴판 출처: https://www.j-youth.org/kor/about/facilities03.php
 const media = '/media/about/cafe-lala';
 
-export const metadata: Metadata = {
-  title: '카페 라라 · 센터 안내',
-  description: '중구청소년센터 지하 1층 카페 라라의 공간 사진, 운영시간, 메뉴와 회원 혜택을 확인하세요.',
-};
+export const metadata = sectionMetadata('/about/cafe-lala');
 
 export default function CafeLalaPage() {
   return (

@@ -2,6 +2,8 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // 브라우저와 검색 로봇 모두 첫 HTML의 head에서 검색 정보를 읽을 수 있게 한다.
+  htmlLimitedBots: /.*/,
   ...(process.env.SJYC_RELEASE_BUILD === '1' ? { output: 'standalone' as const } : {}),
   // 개발 표시기가 모바일 하단 탭바를 가린다 (오류 오버레이는 그대로 표시됨)
   devIndicators: false,
@@ -20,7 +22,22 @@ const nextConfig: NextConfig = {
     ];
   },
   async headers() {
+    const privateRoutes = [
+      '/admin/:path*',
+      '/my/:path*',
+      '/login',
+      '/signup/:path*',
+      '/password/:path*',
+      '/oauth/:path*',
+      '/notifications',
+      '/qna/:id',
+      '/programs/:id/apply',
+    ];
     return [
+      ...privateRoutes.map((source) => ({
+        source,
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      })),
       {
         source: '/:path*',
         headers: [

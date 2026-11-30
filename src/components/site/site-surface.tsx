@@ -7,8 +7,8 @@ export function SiteSurface({ children }: { children: ReactNode }) {
   const s = useSiteSettings(),
     pathname = usePathname();
   useEffect(() => {
-    if (!IS_MOCK) return;
-    if (pathname === '/') document.title = s.seoTitle;
+    if (!IS_MOCK || pathname !== '/') return;
+    document.title = s.seoTitle;
     document.querySelector('meta[name="description"]')?.setAttribute('content', s.seoDescription);
   }, [pathname, s.seoTitle, s.seoDescription]);
   return (

@@ -1,4 +1,5 @@
 'use client';
+import { BrowserTitle } from '@/components/browser-title';
 
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -27,7 +28,7 @@ function InquiryDetail() {
   const s = INQUIRY_STATUS[q.data.status];
   return (
     <article>
-      <title>{`${q.data.title} | 중구청소년센터`}</title>
+      <BrowserTitle>{`${q.data.title} | 중구청소년센터`}</BrowserTitle>
       <div className="flex items-center gap-2 text-sm text-ink-600">
         <Badge tone={s.tone}>{s.text}</Badge>
         <span>{INQUIRY_CATEGORY_LABEL[q.data.category]}</span>

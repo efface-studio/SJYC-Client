@@ -1,4 +1,5 @@
 'use client';
+import { BrowserTitle } from '@/components/browser-title';
 import { useId, useEffect, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { Check } from 'lucide-react';
@@ -32,7 +33,7 @@ export default function VerifyPhonePage() {
   const phase = success ? 'success' : f.verify.isPending ? 'verifying' : f.verify.isError ? 'error' : 'idle';
   return (
     <main className="phone-verify">
-      <title>휴대전화 인증 | 중구청소년센터</title>
+      <BrowserTitle>휴대전화 인증 | 중구청소년센터</BrowserTitle>
       {done ? (
         <>
           <div className="phone-check final">
