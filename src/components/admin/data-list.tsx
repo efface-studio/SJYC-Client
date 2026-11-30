@@ -42,7 +42,7 @@ export function RowLink({ href, children }: { href: string; children: ReactNode 
   return (
     <Link
       href={href}
-      className="font-semibold text-ink-900 after:absolute after:inset-0 hover:text-brand-700 hover:underline md:after:hidden"
+      className="font-semibold text-ink-900 hover:text-brand-700 hover:underline [.record-cards_&]:after:absolute [.record-cards_&]:after:inset-0"
     >
       {children}
     </Link>
@@ -82,7 +82,7 @@ function toggle(selection: Selection, id: string) {
 }
 
 /**
- * 관리자 목록 — md 이상은 실제 <table>, 그 미만은 같은 행을 세로로 쌓은 목록으로 렌더링한다.
+ * 관리자 목록 — 본문 폭 44rem 이상은 실제 <table>, 그 미만은 같은 행을 세로로 쌓은 목록으로 렌더링한다.
  * 좁은 화면에 표를 욱여넣지 않는다.
  */
 export function DataList<T extends { id: string }>({
@@ -100,7 +100,7 @@ export function DataList<T extends { id: string }>({
 
   return (
     <>
-      <div className="record-table console-surface hidden overflow-x-auto md:block">
+      <div className="record-table console-surface hidden overflow-x-auto @min-[44rem]/admin-main:block">
         <table className="w-full border-collapse text-left text-[15px]">
           <caption className="sr-only">{caption}</caption>
           <thead>
@@ -172,7 +172,10 @@ export function DataList<T extends { id: string }>({
         </table>
       </div>
 
-      <ul aria-label={caption} className="record-cards console-surface divide-y divide-line md:hidden">
+      <ul
+        aria-label={caption}
+        className="record-cards console-surface divide-y divide-line @min-[44rem]/admin-main:hidden"
+      >
         {rows.map((row) => (
           <li
             key={row.id}

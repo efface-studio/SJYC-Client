@@ -130,6 +130,7 @@
   color: #95263a;
 }
 .workspace .workspace-main {
+  container: admin-main / inline-size;
   max-width: none;
   padding: clamp(24px, 3.1vw, 48px) 0 72px;
   flex: 1;
@@ -838,6 +839,8 @@
   .workspace-brand > span {
     display: none;
   }
+}
+@container admin-main (width < 1030px) {
   .workspace .dashboard-grid {
     grid-template-columns: minmax(0, 1.45fr) minmax(250px, 0.8fr);
   }
@@ -852,6 +855,8 @@
   .workspace-groups {
     display: none;
   }
+}
+@container admin-main (width < 830px) {
   .workspace .dashboard-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
@@ -914,6 +919,19 @@
   .workspace .workspace-main {
     padding-block: 24px 50px;
   }
+  .workspace-login .login-layout {
+    display: block;
+  }
+  .login-photo {
+    display: none;
+  }
+  .login-paper {
+    min-height: 100dvh;
+    align-items: start;
+    padding-top: clamp(38px, 9vh, 84px);
+  }
+}
+@container admin-main (width < 700px) {
   .workspace [data-layout='list'],
   .workspace [data-layout='library'],
   .workspace [data-layout='journal'] {
@@ -1027,17 +1045,6 @@
   .workspace .spec-workspace[data-index-open='false'] .spec-index {
     display: none;
   }
-  .workspace-login .login-layout {
-    display: block;
-  }
-  .login-photo {
-    display: none;
-  }
-  .login-paper {
-    min-height: 100dvh;
-    align-items: start;
-    padding-top: clamp(38px, 9vh, 84px);
-  }
   .workspace .diagnostic-properties > div {
     grid-template-columns: minmax(90px, 0.55fr) minmax(0, 1fr);
   }
@@ -1145,7 +1152,7 @@
 .workspace .editor-index {
   grid-row: 1 / span 3;
 }
-@media (min-width: 1080px) {
+@container admin-main (min-width: 1008px) {
   .workspace .recent-table .date-col {
     display: table-cell;
   }
@@ -1153,7 +1160,7 @@
     display: none;
   }
 }
-@media (max-width: 899px) {
+@container admin-main (width < 830px) {
   .club-catalog {
     grid-template-columns: minmax(0, 1fr);
   }
