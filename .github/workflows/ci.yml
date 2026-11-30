@@ -6,18 +6,24 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  check:
+  mock:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       CI: 'true'
       NEXT_PUBLIC_API_MODE: mock
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: pnpm/action-setup@v4
 
@@ -59,3 +65,84 @@ jobs:
             playwright-report
             test-results
           retention-days: 7
+
+  http:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: client
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: sjyc
+          POSTGRES_PASSWORD: sjyc
+          POSTGRES_DB: sjyc_test
+        ports: ['5434:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6381:6379']
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      CI: 'true'
+      DATABASE_URL: postgresql://sjyc:sjyc@127.0.0.1:5434/sjyc_test
+      REDIS_URL: redis://127.0.0.1:6381/15
+      NEXT_PUBLIC_API_MODE: http
+      NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:4191/api/v1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: client
+          persist-credentials: false
+      - name: Check out tested server contract
+        uses: actions/checkout@v4
+        with:
+          repository: efface-studio/SJYC-Server
+          ref: 93adb1c46fad9bd1ab971f0c9a83595f8313ab65
+          path: server
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: client/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: |
+            client/pnpm-lock.yaml
+            server/pnpm-lock.yaml
+      - name: Build API and seed isolated services
+        working-directory: server
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+          pnpm db:deploy
+          pnpm db:seed
+      - name: Build web with HTTP adapter
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+      - run: pnpm exec playwright install --with-deps chromium webkit
+      - run: pnpm exec playwright test --config playwright.http.config.ts
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: http-playwright-report
+          path: |
+            client/playwright-report
+            client/test-results
+          retention-days: 7
+
+  check:
+    if: always()
+    needs: [mock, http]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require both browser suites
+        env:
+          MOCK_RESULT: ${{ needs.mock.result }}
+          HTTP_RESULT: ${{ needs.http.result }}
+        run: test "$MOCK_RESULT" = success && test "$HTTP_RESULT" = success
