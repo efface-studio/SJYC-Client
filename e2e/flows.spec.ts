@@ -472,6 +472,31 @@ test('홈 영상은 화면 밖에서 멈추고 사용자가 멈춘 뒤에는 자
   await expect.poll(paused).toBe(true);
 });
 
+test('900px에서 메뉴 배치에 따라 업무 영역과 목록이 본문 폭에 맞춘다 @desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 900 });
+  await adminLoginAs(page, '개발자', '/admin');
+  const layout = page.getByRole('group', { name: '메뉴 배치' });
+  await layout.getByRole('button', { name: '사이드 메뉴' }).click();
+  const sidebar = await page.locator('.workspace-sidebar').boundingBox();
+  const header = await page.locator('.workspace-header').boundingBox();
+  expect(sidebar!.y).toBe(header!.y + header!.height);
+  expect(sidebar!.y + sidebar!.height).toBe(900);
+  const inbox = page.locator('.inbox');
+  const stats = page.locator('.overview-stats');
+  await expect(inbox).toBeVisible();
+  const box = await inbox.boundingBox();
+  expect((await stats.boundingBox())!.y).toBeGreaterThanOrEqual(box!.y + box!.height);
+
+  await page.goto('/admin/members');
+  await expect(page.locator('.record-cards')).toBeVisible();
+  await expect(page.locator('.record-table')).toBeHidden();
+  await layout.getByRole('button', { name: '상단 메뉴' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.record-table')).toBeVisible();
+  await expect(page.locator('.record-cards')).toBeHidden();
+  await expect(page.getByRole('navigation', { name: '업무 영역' })).toBeVisible();
+});
+
 test('관리자 메뉴 배치는 계정별로 유지되고 빠른 검색은 키보드로 이동한다 @desktop', async ({ page }) => {
   await adminLoginAs(page, '개발자', '/admin');
   const preference = page.getByRole('group', { name: '메뉴 배치' });
