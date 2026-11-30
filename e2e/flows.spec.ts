@@ -477,6 +477,10 @@ test('900px에서 메뉴 배치에 따라 업무 영역과 목록이 본문 폭�
   await adminLoginAs(page, '개발자', '/admin');
   const layout = page.getByRole('group', { name: '메뉴 배치' });
   await layout.getByRole('button', { name: '사이드 메뉴' }).click();
+  const sidebar = await page.locator('.workspace-sidebar').boundingBox();
+  const header = await page.locator('.workspace-header').boundingBox();
+  expect(sidebar!.y).toBe(header!.y + header!.height);
+  expect(sidebar!.y + sidebar!.height).toBe(900);
   const inbox = page.locator('.inbox');
   const stats = page.locator('.overview-stats');
   await expect(inbox).toBeVisible();

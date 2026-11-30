@@ -14,6 +14,7 @@
   color: var(--ink);
 }
 .workspace-frame {
+  --workspace-header-height: 67px;
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
@@ -36,7 +37,7 @@
   display: flex;
   align-items: center;
   gap: clamp(20px, 4vw, 72px);
-  min-height: 66px;
+  min-height: calc(var(--workspace-header-height) - 1px);
 }
 .workspace-brand,
 .workspace-tools,
@@ -1232,8 +1233,8 @@
     grid-row: 2/4;
     align-self: start;
     position: sticky;
-    top: 66px;
-    height: calc(100dvh - 66px);
+    top: var(--workspace-header-height);
+    height: calc(100dvh - var(--workspace-header-height));
     background: white;
     border-right: 1px solid var(--rule);
   }
