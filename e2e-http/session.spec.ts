@@ -28,7 +28,7 @@ test('브라우저가 실제 API로 프로그램을 조회하고 회원 세션�
   expect((await login).status()).toBe(200);
   await expect(page).toHaveURL(/\/my\/?$/);
   const session = page.waitForResponse(
-    (res) => res.url() === api + '/auth/session' && res.request().method() === 'GET',
+    (res) => res.url() === api + '/auth/session?audience=user' && res.request().method() === 'GET',
   );
   await page.reload();
   const restored = await session;
