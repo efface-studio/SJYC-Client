@@ -1,8 +1,8 @@
-import type { Metadata } from 'next';
+import { sectionMetadata } from '@/lib/seo';
 import { CenterGuide } from './center-guide';
 import './about.css';
 
-export const metadata: Metadata = { title: '센터 안내' };
+export const metadata = sectionMetadata('/about');
 export default function AboutPage() {
   return <CenterGuide />;
 }

@@ -1,4 +1,5 @@
 'use client';
+import { BrowserTitle } from '@/components/browser-title';
 
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useRef, type KeyboardEvent } from 'react';
@@ -88,7 +89,7 @@ function ClubOpsLoader({ id }: { id: string }) {
         const club = list.find((c) => c.id === id);
         return club ? (
           <>
-            <title>{`${club.name} 운영 | 중구청소년센터 관리자`}</title>
+            <BrowserTitle>{`${club.name} 운영 | 중구청소년센터 관리자`}</BrowserTitle>
             <ClubOps club={club} />
           </>
         ) : (

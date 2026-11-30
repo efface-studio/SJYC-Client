@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/seo';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -26,7 +27,12 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { topic } = await params;
   const entry = profileTopics.find((t) => t.slug === topic);
-  return { title: entry ? entry.name + ' · 센터 소개' : '센터 소개' };
+  if (!entry) notFound();
+  return pageMetadata(
+    '/about/' + topic,
+    entry.name + ' · 센터 소개',
+    '중구청소년센터의 ' + entry.name + ' 안내입니다.',
+  );
 }
 
 const network = [

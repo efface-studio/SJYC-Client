@@ -1,15 +1,11 @@
-import type { Metadata } from 'next';
+import { sectionMetadata } from '@/lib/seo';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowDown, ArrowRight, ArrowUpRight, Phone } from 'lucide-react';
 import { CENTER } from '@/config/center';
 import './kdream.css';
 
-export const metadata: Metadata = {
-  title: '중구 꿈드림',
-  description:
-    '학교 밖 청소년을 위한 상담, 검정고시, 진로 체험부터 건강과 급식까지. 중구 꿈드림의 프로그램과 이용 방법을 확인하세요.',
-};
+export const metadata = sectionMetadata('/kdream');
 
 const fields = [
   {

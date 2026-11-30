@@ -1,4 +1,5 @@
 'use client';
+import { BrowserTitle } from '@/components/browser-title';
 
 import { ApplicationEditor } from '@/features/applications/content';
 import { ProfilePhoto } from '@/features/profile/profile-photo';
@@ -113,7 +114,7 @@ export default function MyPage() {
 
   return (
     <>
-      <title>마이페이지 | 중구청소년센터</title>
+      <BrowserTitle>마이페이지 | 중구청소년센터</BrowserTitle>
       <div className="flex items-center gap-3">
         {session && <ProfilePhoto userId={session.user.id} />}
         <p className="text-base">

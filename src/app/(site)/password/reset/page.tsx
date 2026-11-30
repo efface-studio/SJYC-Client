@@ -1,4 +1,5 @@
 'use client';
+import { BrowserTitle } from '@/components/browser-title';
 
 import { useMutation } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -84,7 +85,7 @@ function ResetForm() {
 export default function ResetPasswordPage() {
   return (
     <div className="container-page py-8 md:py-14">
-      <title>비밀번호 재설정 | 중구청소년센터</title>
+      <BrowserTitle>비밀번호 재설정 | 중구청소년센터</BrowserTitle>
       <div className="account-sheet mx-auto">
         <h1 className="mb-6 text-2xl font-bold">비밀번호 재설정</h1>
         <Suspense fallback={<ListSkeleton rows={1} />}>

@@ -1,4 +1,5 @@
 'use client';
+import { BrowserTitle } from '@/components/browser-title';
 
 import { useMutation } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -18,7 +19,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="container-page py-8 md:py-14">
-      <title>비밀번호 찾기 | 중구청소년센터</title>
+      <BrowserTitle>비밀번호 찾기 | 중구청소년센터</BrowserTitle>
       <div className="account-sheet mx-auto">
         <h1 className="text-2xl font-bold">비밀번호 찾기</h1>
         <p className="mt-1 mb-6 text-[15px] text-ink-600">

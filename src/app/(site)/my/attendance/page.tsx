@@ -1,4 +1,5 @@
 'use client';
+import { BrowserTitle } from '@/components/browser-title';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -147,7 +148,7 @@ function History() {
 export default function MyAttendancePage() {
   return (
     <div className="space-y-8">
-      <title>출석 | 중구청소년센터</title>
+      <BrowserTitle>출석 | 중구청소년센터</BrowserTitle>
       <CheckInForm />
       <History />
     </div>

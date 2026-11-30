@@ -1,4 +1,5 @@
 'use client';
+import { BrowserTitle } from '@/components/browser-title';
 
 import { useMutation } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -28,7 +29,7 @@ export default function WithdrawPage() {
 
   return (
     <>
-      <title>회원 탈퇴 | 중구청소년센터</title>
+      <BrowserTitle>회원 탈퇴 | 중구청소년센터</BrowserTitle>
       <h2 className="text-xl font-bold">회원 탈퇴</h2>
       <Callout tone="warning" className="mt-4" title="탈퇴 전에 확인해 주세요">
         <ul className="list-disc pl-5">

@@ -1,4 +1,5 @@
 'use client';
+import { BrowserTitle } from '@/components/browser-title';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -82,7 +83,7 @@ function InquiryForm() {
 export default function NewInquiryPage() {
   return (
     <div className="container-page py-6 md:py-10">
-      <title>문의하기 | 중구청소년센터</title>
+      <BrowserTitle>문의하기 | 중구청소년센터</BrowserTitle>
       <div className="mx-auto max-w-2xl">
         <PageHeader
           title="문의하기"

@@ -1,5 +1,5 @@
 import { loginSurface } from './login-surface';
-import { API_BASE_URL } from '@/config/env';
+import { apiBaseUrl } from './base-url';
 import type { ApiClient } from './client';
 import { ApiError, DEFAULT_MESSAGE, type ApiErrorCode, type ConflictReason } from './errors';
 
@@ -44,7 +44,7 @@ function buildUrl(path: string, query?: Query): string {
     if (v !== undefined && v !== '') params.set(k, String(v));
   }
   const qs = params.toString();
-  return `${API_BASE_URL}${path}${qs ? `?${qs}` : ''}`;
+  return `${apiBaseUrl()}${path}${qs ? `?${qs}` : ''}`;
 }
 
 async function request<T>(
@@ -65,6 +65,7 @@ async function request<T>(
       method,
       headers,
       credentials: 'include',
+      signal: typeof window === 'undefined' && method === 'GET' ? AbortSignal.timeout(5000) : undefined,
       body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
     });
   } catch {

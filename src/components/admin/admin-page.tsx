@@ -1,4 +1,5 @@
 'use client';
+import { BrowserTitle } from '@/components/browser-title';
 
 import { Suspense, type ReactNode } from 'react';
 import { PageHeader, type Crumb } from '@/components/ui/page-header';
@@ -8,7 +9,7 @@ import { RequirePermission, type Access } from '@/features/auth/guards';
 export const ADMIN_TITLE_SUFFIX = '중구청소년센터 관리자';
 
 export function AdminTitle({ children }: { children: string }) {
-  return <title>{`${children} | ${ADMIN_TITLE_SUFFIX}`}</title>;
+  return <BrowserTitle>{`${children} | ${ADMIN_TITLE_SUFFIX}`}</BrowserTitle>;
 }
 
 interface AdminPageProps {

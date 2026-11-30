@@ -1,4 +1,5 @@
 'use client';
+import { BrowserTitle } from '@/components/browser-title';
 
 import { ApplicationEditor } from '@/features/applications/content';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -52,7 +53,7 @@ function ApplicationDetail() {
   const s = APPLICATION_STATUS[a.status];
   return (
     <>
-      <title>신청 내역 | 중구청소년센터</title>
+      <BrowserTitle>신청 내역 | 중구청소년센터</BrowserTitle>
       {done && a.status === 'submitted' && (
         <Callout tone="brand" title="신청이 접수되었습니다" className="mb-6">
           {a.receiptNo ? (

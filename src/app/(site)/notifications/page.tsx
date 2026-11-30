@@ -1,4 +1,5 @@
 'use client';
+import { BrowserTitle } from '@/components/browser-title';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -88,7 +89,7 @@ export default function NotificationsPage() {
   return (
     <div className="container-page py-6 md:py-10">
       <div className="mx-auto max-w-3xl">
-        <title>알림 | 중구청소년센터</title>
+        <BrowserTitle>알림 | 중구청소년센터</BrowserTitle>
         <PageHeader title="알림" description="신청·예약·가입·문의 처리 결과를 알려 드립니다." />
         <RequireAuth>
           <NotificationList />
