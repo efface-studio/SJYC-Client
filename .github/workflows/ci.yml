@@ -146,3 +146,27 @@ jobs:
           MOCK_RESULT: ${{ needs.mock.result }}
           HTTP_RESULT: ${{ needs.http.result }}
         run: test "$MOCK_RESULT" = success && test "$HTTP_RESULT" = success
+
+  production-artifact:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: check
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Package the production build
+        run: bash .github/scripts/package-production.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: production-${{ github.sha }}
+          path: ${{ runner.temp }}/production.tgz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
