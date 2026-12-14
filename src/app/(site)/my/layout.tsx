@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn';
 
 const TABS = [
   { href: '/my', label: '신청·동아리' },
+  { href: '/my/rentals', label: '물품 대여' },
   { href: '/my/attendance', label: '출석' },
   { href: '/my/profile', label: '내 정보' },
 ];
@@ -19,7 +20,7 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
       <div className="mx-auto max-w-3xl">
         <PageHeader className="member-heading" title="마이페이지" />
         <nav aria-label="마이페이지 메뉴" className="mt-4 mb-6 border-b border-line">
-          <ul className="flex">
+          <ul className="flex flex-wrap">
             {TABS.map((t) => {
               const active =
                 t.href === '/my'

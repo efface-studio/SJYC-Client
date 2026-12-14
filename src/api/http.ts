@@ -50,9 +50,10 @@ function buildUrl(path: string, query?: Query): string {
 async function request<T>(
   method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
   path: string,
-  opts: { query?: Query; body?: unknown } = {},
+  opts: { query?: Query; body?: unknown; bearer?: string; signal?: AbortSignal } = {},
 ): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
+  if (opts.bearer) headers.Authorization = 'Bearer ' + opts.bearer;
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
   if (method !== 'GET') {
     const csrf = readCookie('XSRF-TOKEN');
@@ -65,7 +66,9 @@ async function request<T>(
       method,
       headers,
       credentials: 'include',
-      signal: typeof window === 'undefined' && method === 'GET' ? AbortSignal.timeout(5000) : undefined,
+      signal:
+        opts.signal ??
+        (typeof window === 'undefined' && method === 'GET' ? AbortSignal.timeout(5000) : undefined),
       body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
     });
   } catch {
@@ -124,6 +127,8 @@ export const httpClient: ApiClient = {
     setProfilePhoto: (image) => request('PUT', '/me/profile/photo', { body: { image } }),
     updateProfile: (input) => request('PATCH', '/me/profile', { body: input }),
     withdraw: () => request('DELETE', '/me'),
+    programWaits: () => request('GET', '/me/program-waits'),
+    cancelWait: (id) => request('POST', '/me/program-waits/' + enc(id) + '/cancel'),
     applications: () => request('GET', '/me/applications'),
     application: (id) => request('GET', `/me/applications/${enc(id)}`),
     editApplication: (id, input) => request('PATCH', `/me/applications/${enc(id)}`, { body: input }),
@@ -288,3 +293,5 @@ export const httpClient: ApiClient = {
     },
   },
 };
+
+export { request as httpRequest };

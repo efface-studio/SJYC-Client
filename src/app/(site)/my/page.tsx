@@ -60,7 +60,8 @@ function MyReservations() {
       ) : (
         <ul className="divide-y divide-line border-y border-line">
           {reservations.data.map((r) => {
-            const s = RESERVATION_STATUS[r.status];
+            const base = RESERVATION_STATUS[r.status];
+            const s = { ...base, text: r.checkedOutAt ? '퇴실 완료' : r.checkedInAt ? '이용 중' : base.text };
             return (
               <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-4">
                 <div className="min-w-0 flex-1">
@@ -109,6 +110,24 @@ export default function MyPage() {
   const clubs = useQuery({ queryKey: ['my-clubs'], queryFn: () => api.me.clubs() });
   const clubApps = useQuery({ queryKey: ['my-club-applications'], queryFn: () => api.me.clubApplications() });
   const openClubApps = clubApps.data ?? [];
+  const qc = useQueryClient();
+  const toast = useToast();
+  const waits = useQuery({
+    queryKey: ['my-program-waits', session?.user.id],
+    queryFn: api.me.programWaits,
+    enabled: !!session,
+  });
+  const [waitTarget, setWaitTarget] = useState<{ id: string; title: string } | null>(null);
+  const cancelWait = useMutation({
+    mutationFn: api.me.cancelWait,
+    onSuccess: () => toast.success('대기 신청을 취소했습니다.'),
+    onError: (e) => toast.error(errorMessage(e)),
+    onSettled: () => {
+      setWaitTarget(null);
+      void waits.refetch();
+      void qc.invalidateQueries({ queryKey: ['my-applications'] });
+    },
+  });
   const notifications = useQuery({ queryKey: NOTIFICATIONS_KEY, queryFn: () => api.me.notifications() });
   const unread = notifications.data?.filter((n) => n.readAt === null).length ?? 0;
 
@@ -148,11 +167,34 @@ export default function MyPage() {
         <h2 id="apps-title" className="mb-2 text-lg font-bold">
           프로그램 신청 내역
         </h2>
+        {waits.isError && <ErrorState error={waits.error} onRetry={() => void waits.refetch()} />}
+        {waits.data?.map((w) => (
+          <div key={w.id} className="flex items-center justify-between gap-3 border-b border-line py-4">
+            <p>
+              <span className="mr-2 font-semibold">대기 접수</span>
+              {w.title}
+            </p>
+            <Button size="sm" variant="secondary" onClick={() => setWaitTarget(w)}>
+              대기 취소
+            </Button>
+          </div>
+        ))}
+        <ConfirmDialog
+          open={!!waitTarget}
+          title="대기 신청을 취소할까요?"
+          description={waitTarget?.title}
+          confirmLabel="대기 취소"
+          cancelLabel="유지"
+          destructive
+          loading={cancelWait.isPending}
+          onClose={() => setWaitTarget(null)}
+          onConfirm={() => waitTarget && cancelWait.mutate(waitTarget.id)}
+        />
         {applications.isPending ? (
           <ListSkeleton rows={2} />
         ) : applications.isError ? (
           <ErrorState error={applications.error} onRetry={() => void applications.refetch()} />
-        ) : applications.data.length === 0 ? (
+        ) : applications.data.length === 0 && !waits.data?.length ? (
           <EmptyState
             title="신청한 프로그램이 없습니다"
             action={
