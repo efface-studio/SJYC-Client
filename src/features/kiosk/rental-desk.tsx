@@ -22,7 +22,7 @@ export function RentalDesk({ api, identity, applicantDetails, initialTab = 'item
   const [tab, setTab] = useState(initialTab),
     [filter, setFilter] = useState(''),
     [stock, setStock] = useState(false);
-  const catalog = useList(api.catalog, 15000),
+  const catalog = useList(api.catalog, 15000, tab === 'items'),
     [item, setItem] = useState<RentalItem | null>(null),
     [qty, setQty] = useState(1),
     [linked, setLinked] = useState('');
@@ -43,7 +43,6 @@ export function RentalDesk({ api, identity, applicantDetails, initialTab = 'item
     requestId.current = crypto.randomUUID();
   }
   function done(message: string) {
-    catalog.reload();
     setItem(null);
     setReplace(null);
     setNote(message);

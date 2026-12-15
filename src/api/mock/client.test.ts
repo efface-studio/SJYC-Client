@@ -128,6 +128,20 @@ describe('mock adapter — 서버 규칙 재현', () => {
     await expectCode(api.me.inquiry('q-2'), 'NOT_FOUND');
   });
 
+  it('관리자는 예약 ID와 날짜·공간 조건이 모두 일치하는 한 건만 조회한다', async () => {
+    const query = { id: 'r-2', page: 1, pageSize: 50 };
+    await login('member@demo.test');
+    await expectCode(api.admin.spaces.reservations(query), 'FORBIDDEN');
+    await api.auth.logout();
+    await login('staff@demo.test');
+    const result = await api.admin.spaces.reservations(query);
+    expect(result).toMatchObject({ total: 1, items: [{ id: 'r-2' }] });
+    for (const extra of [{ id: 'missing' }, { date: '2000-01-01' }, { spaceId: 'other' }]) {
+      const empty = await api.admin.spaces.reservations({ ...query, ...extra });
+      expect(empty).toMatchObject({ total: 0, items: [] });
+    }
+  });
+
   it('직원이 신청·예약·가입·문의를 처리하면 본인에게만 알림이 생긴다', async () => {
     await login('staff@demo.test');
     await api.admin.applications.decide(['a-1'], 'rejected', '정원 조정');
