@@ -1,15 +1,20 @@
 'use client';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ages, type PartyRow } from '@/domain/rental';
-import { errorMessage } from '@/api/errors';
+import { errorMessage, isApiError } from '@/api/errors';
 
-export function useList<T>(get: () => Promise<T>, delay?: number) {
+export function useList<T>(get: () => Promise<T>, delay?: number, enabled = true) {
   const [value, setValue] = useState<T | null>(null),
     [error, setError] = useState(''),
     [revision, setRevision] = useState(0);
   useEffect(() => {
+    if (!enabled) return;
     let active = true;
+    let reading = false;
+    let nextTry = 0;
     const read = async () => {
+      if (!active || reading || (delay && document.hidden) || Date.now() < nextTry) return;
+      reading = true;
       try {
         const data = await get();
         if (active) {
@@ -17,16 +22,33 @@ export function useList<T>(get: () => Promise<T>, delay?: number) {
           setError('');
         }
       } catch (e) {
-        if (active) setError(errorMessage(e));
+        if (!active) return;
+        setError(errorMessage(e));
+        if (isApiError(e, 'UNAUTHENTICATED') || isApiError(e, 'FORBIDDEN')) setValue(null);
+        if (isApiError(e, 'RATE_LIMITED')) nextTry = Date.now() + 60_000;
+        if (isApiError(e) && ['FORBIDDEN', 'UNAUTHENTICATED', 'NOT_FOUND', 'NOT_CONFIGURED'].includes(e.code))
+          nextTry = Infinity;
+      } finally {
+        reading = false;
       }
     };
-    void read();
-    const timer = delay ? window.setInterval(() => void read(), delay) : undefined;
+    let timer: number | undefined;
+    const syncVisibility = () => {
+      window.clearInterval(timer);
+      if (document.hidden) return;
+      void read();
+      timer = window.setInterval(() => void read(), delay);
+    };
+    if (delay) {
+      syncVisibility();
+      document.addEventListener('visibilitychange', syncVisibility);
+    } else void read();
     return () => {
       active = false;
       window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', syncVisibility);
     };
-  }, [get, revision, delay]);
+  }, [get, revision, delay, enabled]);
   return { value, error, reload: () => setRevision((n) => n + 1) };
 }
 export function Feedback({
