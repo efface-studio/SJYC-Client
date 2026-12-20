@@ -1,0 +1,18 @@
+{
+  "name": "sjyc-next-static",
+  "main": "worker.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "assets": {
+    "directory": "../../.next/edge-static",
+    "html_handling": "none",
+    "not_found_handling": "none",
+    "run_worker_first": false
+  },
+  "routes": [
+    { "pattern": "https://sjyc.efface.dev/_next/static/chunks/*", "zone_name": "efface.dev" },
+    { "pattern": "https://sjyc.efface.dev/_next/static/media/*", "zone_name": "efface.dev" }
+  ]
+}
