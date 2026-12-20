@@ -1,5 +1,6 @@
 node_modules
 .next
+deploy/static/.wrangler/
 out
 coverage
 playwright-report
