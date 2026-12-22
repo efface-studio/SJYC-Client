@@ -49,7 +49,7 @@ export function MemberCommands({ user, self = false }: { user: User; self?: bool
       ]);
       return { ...choices, joined, cancellable: applications.filter((a) => a.cancellable) };
     },
-    enabled: user.status === 'active',
+    enabled: user.status === 'active' && !user.pendingApproval,
   });
   const available = (items: { id: string; title: string }[] = []) =>
     items.map((i) => ({ value: i.id, label: i.title }));
@@ -80,7 +80,7 @@ export function MemberCommands({ user, self = false }: { user: User; self?: bool
     onError: (error) => failed(errorMessage(error)),
   });
   const busy = act.isPending || logout.isPending;
-  const active = user.status === 'active';
+  const active = user.status === 'active' && !user.pendingApproval;
   const descriptions = (command: Command) => {
     if (command.action === 'leave-club') return command.title + '에서 내 소속을 해제합니다.';
     if (command.action === 'cancel-program') return command.title + ' 참가를 취소합니다.';
@@ -205,7 +205,7 @@ export function MemberCommands({ user, self = false }: { user: User; self?: bool
       )}
       <div className="grid gap-3">
         <h2 className="text-base font-bold">계정 관리</h2>
-        {active && !self && (
+        {active && !!user.email && !self && (
           <Button variant="secondary" disabled={busy} onClick={() => run({ action: 'reset-password' })}>
             비밀번호 재설정 링크 발급
           </Button>

@@ -78,6 +78,14 @@ export function ProgramForm({
       <EditorIndex sections={['기본 정보', '일정', '상세 내용']} />
       <Fieldset legend="기본 정보">
         <TextField
+          label="운영 지점"
+          name="branch"
+          required
+          maxLength={60}
+          defaultValue={initial?.branch ?? '중구청소년센터'}
+          error={shown.branch}
+        />
+        <TextField
           label="프로그램명"
           name="title"
           required

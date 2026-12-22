@@ -59,7 +59,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
         permission: 'application.decide',
       },
       { href: '/admin/rentals', label: '물품 대여', icon: ClipboardList, permission: 'space.manage' },
-      { href: '/admin/spaces', label: '공간 예약', icon: CalendarCheck, permission: 'space.manage' },
+      { href: '/admin/spaces', label: '시설 이용', icon: CalendarCheck, permission: 'space.manage' },
       { href: '/admin/attendance', label: '출석', icon: CheckSquare, permission: canManageAttendance },
       { href: '/admin/inquiries', label: '문의', icon: MessagesSquare, permission: 'inquiry.answer' },
     ],

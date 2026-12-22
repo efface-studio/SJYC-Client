@@ -108,6 +108,9 @@ describe('폼 검증', () => {
         passwordConfirm: 'abcd12345',
         phone: '010-1234-5678',
         birthYear: '2008',
+        birthDate: '2008-03-17',
+        sex: '남',
+        residence: '타지역',
       }),
     );
     expect(r.ok).toBe(false);
@@ -178,16 +181,19 @@ describe('공간 예약 시간 규칙', () => {
     const slots = buildSlots('2026-10-19', [{ startTime: '15:00', endTime: '17:00' }]);
     expect(slots.filter((s) => !s.available).map((s) => s.start)).toEqual(['15:00', '16:00']);
   });
-  it('당일·30일 초과·일요일·3시간 초과를 거부한다', () => {
+  it('당일 지난 시간·30일 초과·일요일·시설별 시간 한도 초과를 거부한다', () => {
     const today = '2026-10-17';
-    expect(reservationWindowError('2026-10-17', '10:00', '11:00', today)).not.toBeNull();
+    expect(reservationWindowError(today, '10:00', '11:00', today, 3, '10:03')).not.toBeNull();
+    expect(reservationWindowError(today, '11:00', '13:00', today, 2, '10:03')).toBeNull();
+    expect(reservationWindowError(today, '11:00', '13:00', today, 1, '10:03')).not.toBeNull();
     expect(reservationWindowError('2026-11-30', '10:00', '11:00', today)).not.toBeNull();
     expect(reservationWindowError('2026-10-18', '10:00', '11:00', today)).not.toBeNull();
     expect(reservationWindowError('2026-10-19', '10:00', '14:00', today)).not.toBeNull();
     expect(reservationWindowError('2026-10-19', '10:00', '12:00', today)).toBeNull();
   });
-  it('기본 날짜는 내일 이후 첫 예약 가능일', () => {
-    expect(firstReservableDate('2026-10-17')).toBe('2026-10-19');
+  it('기본 날짜는 당일을 포함해 남은 시간이 있는 첫 운영일', () => {
+    expect(firstReservableDate('2026-10-17', '16:59')).toBe('2026-10-17');
+    expect(firstReservableDate('2026-10-17', '17:01')).toBe('2026-10-19');
   });
 });
 

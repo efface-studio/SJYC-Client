@@ -1,6 +1,7 @@
 'use client';
 import { BrowserTitle } from '@/components/browser-title';
 
+import { MemberProfile } from '@/features/auth/member-profile';
 import { ProfilePhoto } from '@/features/profile/profile-photo';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -68,6 +69,7 @@ export default function ProfilePage() {
       <div className="mb-5">
         <ProfilePhoto userId={user.id} editable />
       </div>
+      <MemberProfile key={user.id} user={user} />
       <form
         noValidate
         onSubmit={(e) => {

@@ -6,6 +6,9 @@ import { useState } from 'react';
 import { api, errorMessage } from '@/api';
 import { Button } from '@/components/ui/button';
 import { CheckboxField, FormError, TextField } from '@/components/ui/field';
+import { MemberFields } from '@/features/auth/member-fields';
+import { memberProfileSchema } from '@/domain/membership';
+import { parseForm, type FieldErrors } from '@/domain/schemas';
 import type { SocialDraft } from '@/domain/social-profile';
 import { memberRedirect } from '@/lib/safe-redirect';
 import { todayKst } from '@/lib/format';
@@ -15,7 +18,8 @@ function ProfileForm({ draft }: { draft: SocialDraft }) {
   const [name, setName] = useState(draft.name),
     [email, setEmail] = useState(draft.email),
     [phone, setPhone] = useState(draft.phone),
-    [birthDate, setBirthDate] = useState(draft.birthDate);
+    [birthDate, setBirthDate] = useState('');
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [terms, setTerms] = useState(false),
     [privacy, setPrivacy] = useState(false),
     [marketing, setMarketing] = useState(false);
@@ -33,20 +37,23 @@ function ProfileForm({ draft }: { draft: SocialDraft }) {
       className="grid gap-4"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!save.isPending)
-          save.mutate({
-            name,
-            email: address,
-            phone,
-            birthDate,
-            agreeTerms: terms,
-            agreePrivacy: privacy,
-            agreeMarketing: marketing,
-          });
+        if (save.isPending) return;
+        const parsed = parseForm(memberProfileSchema, new FormData(e.currentTarget));
+        if (!parsed.ok) return setErrors(parsed.errors);
+        setErrors({});
+        save.mutate({
+          ...parsed.data,
+          name,
+          email: address,
+          phone,
+          agreeTerms: terms,
+          agreePrivacy: privacy,
+          agreeMarketing: marketing,
+        });
       }}
     >
       <TextField
-        label="이름"
+        label="실제 이용자 이름"
         required
         autoComplete="name"
         value={name}
@@ -63,15 +70,19 @@ function ProfileForm({ draft }: { draft: SocialDraft }) {
         onChange={(e) => setPhone(e.target.value)}
       />
       <TextField
-        label="생년월일"
+        label="실제 이용자 생년월일"
+        name="birthDate"
+        error={errors.birthDate}
+        hint="간편로그인 계정과 별도로 실제 이용자의 생년월일을 입력해 주세요."
         required
         type="date"
-        autoComplete="bday"
+        autoComplete="off"
         min="1920-01-01"
         max={todayKst()}
         value={birthDate}
         onChange={(e) => setBirthDate(e.target.value)}
       />
+      <MemberFields birth={birthDate} errors={errors} />
       <TextField
         label="이메일"
         required

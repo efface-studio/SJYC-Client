@@ -14,6 +14,7 @@ import {
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
+import { todayKst } from '@/lib/format';
 import { api } from '@/api';
 import { AdminPage } from '@/components/admin/admin-page';
 import { Skeleton } from '@/components/ui/states';
@@ -42,9 +43,9 @@ const QUEUES = [
     icon: UsersRound,
   },
   {
-    key: 'reservationsPending',
-    label: '공간 예약',
-    href: '/admin/spaces?status=pending',
+    key: 'reservationsToday',
+    label: '오늘 시설 예약',
+    href: '/admin/spaces?status=approved&date=' + todayKst(),
     permission: 'space.manage',
     icon: CalendarCheck,
   },
@@ -94,14 +95,16 @@ function WorkQueue({ data, user }: { data: DashboardSummary; user: User | undefi
             at: a.createdAt,
             href: '/admin/clubs/applications?status=pending&q=' + encodeURIComponent(a.applicantName),
           }));
-        case 'reservationsPending':
-          return (await api.admin.spaces.reservations({ ...paging, status: 'pending' })).items.map((a) => ({
+        case 'reservationsToday':
+          return (
+            await api.admin.spaces.reservations({ ...paging, status: 'approved', date: todayKst() })
+          ).items.map((a) => ({
             id: a.id,
             title: a.spaceName,
             note: a.applicantName + ' · ' + a.startTime + '–' + a.endTime,
             at: a.createdAt,
             href:
-              '/admin/spaces?status=pending&date=' +
+              '/admin/spaces?status=approved&date=' +
               encodeURIComponent(a.date) +
               '&spaceId=' +
               encodeURIComponent(a.spaceId),

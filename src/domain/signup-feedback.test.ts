@@ -24,7 +24,10 @@ describe('회원가입 입력', () => {
         password,
         passwordConfirm: password,
         phone: '010-1234-5678',
-        birthYear: 2020,
+        birthYear: 2000,
+        birthDate: '2000-01-01',
+        sex: '여',
+        residence: '중구',
         agreeTerms: 'on',
         agreePrivacy: 'on',
       };

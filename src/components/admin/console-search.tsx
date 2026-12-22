@@ -19,7 +19,8 @@ import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 import { api } from '@/api';
 import { Modal } from '@/components/ui/dialog';
-import { APPLICATION_STATUS, INQUIRY_STATUS, RESERVATION_STATUS } from '@/domain/labels';
+import { APPLICATION_STATUS, INQUIRY_STATUS, RESERVATION_PHASE } from '@/domain/labels';
+import { reservationPhase } from '@/domain/space';
 import type { Permission } from '@/domain/permissions';
 import type { User } from '@/domain/types';
 import { allows } from '@/features/auth/guards';
@@ -72,7 +73,7 @@ const sources: Source[] = [
     },
   },
   {
-    name: '공간 예약',
+    name: '시설 이용',
     icon: CalendarCheck,
     permission: 'space.manage',
     async find(q) {
@@ -82,7 +83,8 @@ const sources: Source[] = [
           '/admin/spaces?' +
           new URLSearchParams({ spaceId: r.spaceId, date: r.date, q: r.applicantName }).toString(),
         label: r.spaceName + ' · ' + r.applicantName,
-        detail: r.date + ' ' + r.startTime + '–' + r.endTime + ' · ' + RESERVATION_STATUS[r.status].text,
+        detail:
+          r.date + ' ' + r.startTime + '–' + r.endTime + ' · ' + RESERVATION_PHASE[reservationPhase(r)].text,
       }));
     },
   },
