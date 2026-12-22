@@ -18,73 +18,65 @@ async function loginAs(page: Page, label: '일반 회원' | '센터 직원', nex
 
 test('비로그인 사용자가 공개 페이지를 탐색할 수 있다', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /모집 중인 프로그램/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '이달의 프로그램' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: '하단 메뉴' })).toHaveCount(0);
   await page.getByRole('button', { name: '전체 메뉴 열기' }).click();
   await page
     .getByRole('navigation', { name: '전체 메뉴' })
     .getByRole('link', { name: '프로그램', exact: true })
     .click();
-  await expect(page.getByRole('heading', { level: 1, name: '프로그램' })).toBeVisible();
-  await page.getByRole('link', { name: /주말 농구 교실/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: '프로그램 일정' })).toBeVisible();
+  await page.getByRole('navigation', { name: '보기 방식' }).getByRole('link', { name: '목록' }).click();
+  await page
+    .getByRole('link', { name: /주말 농구 교실/ })
+    .first()
+    .click();
   await expect(page.getByRole('link', { name: '로그인하고 신청하기' })).toBeVisible();
   // 기존 사이트로 나가는 링크가 없어야 한다
   await expect(page.locator('a[href*="j-youth"]')).toHaveCount(0);
 });
 
-test('배경 영상 요청이 실패해도 로고와 프로그램 바로가기가 남는다', async ({ page }) => {
-  await page.route('**/media/center-film.mp4', (route) => route.abort());
+test('홈은 홍보 영상과 갤러리 없이 지점별 시설과 프로그램으로 연결한다', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.center-film video')).toBeHidden();
-  await expect(page.locator('.center-film h1 img')).toBeVisible();
-  await expect(page.getByText(/공휴일·임시 휴관은/)).toBeVisible();
-  await page.getByRole('link', { name: '프로그램 찾기' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: '프로그램', exact: true })).toBeVisible();
+  await expect(page.locator('header.site-header')).toBeVisible();
+  await expect(page.locator('video, a[href="/gallery"]')).toHaveCount(0);
+  await expect(page.getByText('지점별 시설')).toBeVisible();
+  await page
+    .getByRole('navigation', { name: '센터 이용 바로가기' })
+    .getByRole('link', { name: '시설 이용' })
+    .click();
+  await expect(page.getByRole('heading', { level: 1, name: '시설 이용' })).toBeVisible();
+  await expect(page.getByText(/오늘부터 30일 이내/)).toBeVisible();
+  await page
+    .getByRole('navigation', { name: '시설 이용' })
+    .getByRole('link', { name: '물품 대여', exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/rentals/);
 });
 
-test('동작 줄이기 설정에서는 포스터부터 표시하고 사용자가 영상을 재생하고 멈출 수 있다', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
-  const film = page.locator('.center-film video');
-  await expect(film).not.toHaveAttribute('src');
-  await expect(page.locator('.film-scroll-cue svg')).toHaveCSS('animation-name', 'none');
-  const playback = page.locator('.film-playback');
-  await playback.focus();
-  await playback.press('Enter');
-  await expect
-    .poll(() => film.evaluate((video: HTMLVideoElement) => video.currentTime))
-    .toBeGreaterThan(0.12);
-  await expect.poll(() => film.evaluate((video: HTMLVideoElement) => video.playbackRate)).toBe(1.2);
-  await expect(playback).toHaveText('배경 영상 일시정지');
-  await playback.press('Enter');
-  await expect.poll(() => film.evaluate((video: HTMLVideoElement) => video.paused)).toBe(true);
+test('가입 시 만 14세 미만에게만 법정대리인 동의를 요청한다', async ({ page }) => {
+  await page.goto('/signup');
+  const birth = page.locator('input[name="birthDate"]');
+  const guardian = page.locator('input[name="guardianName"]');
+  const year = new Date().getUTCFullYear();
+  await birth.fill(String(year - 10) + '-05-12');
+  await expect(guardian).toBeVisible();
+  await expect(page.locator('input[name="guardianConsent"]')).toHaveAttribute('required', '');
+  await birth.fill(String(year - 15) + '-05-12');
+  await expect(guardian).toHaveCount(0);
+  await expect(page.locator('input[name="guardianConsent"]')).toHaveCount(0);
 });
 
-test('홈 상단은 스크롤 위치에 따라 아이콘 메뉴와 전체 메뉴를 전환한다 @desktop', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+test('홈 상단 주 메뉴와 시설 이용 링크는 스크롤해도 동작한다 @desktop', async ({ page }) => {
   await page.goto('/');
   const header = page.locator('header.site-header');
-  const nav = header.getByRole('navigation', { name: '주 메뉴', includeHidden: true });
-  await expect(nav).toBeHidden();
-  await expect(header).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await header.getByRole('button', { name: '전체 메뉴 열기' }).click();
-  await expect(page.getByRole('dialog', { name: '전체 메뉴' })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await page.evaluate(() => window.scrollTo(0, 300));
+  const nav = header.getByRole('navigation', { name: '주 메뉴' });
   await expect(nav).toBeVisible();
-  await expect(header).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await expect(nav.getByRole('link').first()).toHaveCSS('color', 'rgb(255, 255, 255)');
-  await expect(header.getByRole('link', { name: '회원가입' })).toHaveCSS('color', 'rgb(255, 255, 255)');
-  const boundary = await page
-    .locator('.center-film')
-    .evaluate((el) => el.getBoundingClientRect().bottom + scrollY);
-  await page.evaluate((y) => window.scrollTo(0, y), boundary);
-  await expect(header).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await page.evaluate(() => window.scrollTo(0, 300));
-  await expect(header).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await expect(nav).toBeHidden();
-  await expect(header.getByRole('button', { name: '전체 메뉴 열기' })).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await expect(nav).toBeInViewport();
+  await nav.getByRole('link', { name: '시설 이용' }).click();
+  await expect(page).toHaveURL(/\/spaces/);
+  await expect(nav.getByRole('link', { name: '시설 이용' })).toHaveAttribute('aria-current', 'page');
 });
 
 test('잘못된 로그인 입력은 오류를 표시한다', async ({ page }) => {
@@ -193,9 +185,9 @@ test('알림 센터: 읽지 않은 알림을 확인하고 모두 읽음 처리�
   await expect(page.getByRole('link', { name: '알림', exact: true })).toBeVisible();
 });
 
-test('프로그램 달력과 갤러리가 표시된다', async ({ page }) => {
+test('프로그램은 달력에서 시작하고 이전 갤러리 주소는 홈으로 연결한다', async ({ page }) => {
   await page.goto('/programs');
-  await page.getByRole('navigation', { name: '보기 방식' }).getByRole('link', { name: '달력' }).click();
+  await expect(page.getByRole('button', { name: '지점' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: '프로그램 일정' })).toBeVisible();
   await expect(page.getByRole('table')).toBeVisible();
   const today = page.locator('button[aria-current="date"]');
@@ -206,13 +198,12 @@ test('프로그램 달력과 갤러리가 표시된다', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 3, name: /운영 중/ })).toBeVisible();
 
   await page.goto('/gallery');
-  await expect(page.getByRole('heading', { level: 1, name: '센터 소식·갤러리' })).toBeVisible();
-  await expect(page.getByRole('link', { name: /출처/ }).first()).toBeVisible();
-  await expect(page.getByRole('link', { name: /유튜브에서 보기/ }).first()).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator('a[href="/gallery"]')).toHaveCount(0);
 });
 
 test('자체 셀렉트로 프로그램 분류를 고른다', async ({ page }) => {
-  await page.goto('/programs');
+  await page.goto('/programs?view=list');
   await page.getByRole('button', { name: '분류' }).click();
   const list = page.getByRole('listbox', { name: '분류' });
   await expect(list).toBeVisible();
@@ -454,22 +445,25 @@ test('동아리와 공간 목록은 느린 응답에 스켈레톤을 표시하�
   }
 });
 
-test('홈 영상은 화면 밖에서 멈추고 사용자가 멈춘 뒤에는 자동으로 재생되지 않는다', async ({ page }) => {
-  await page.goto('/');
-  const video = page.locator('.center-film video');
-  const paused = () => video.evaluate((el: HTMLVideoElement) => el.paused);
-  await expect.poll(paused).toBe(false);
-  await page.locator('footer').scrollIntoViewIfNeeded();
-  await expect.poll(paused).toBe(true);
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await expect.poll(paused).toBe(false);
-  await page.locator('.film-playback').focus();
-  await page.keyboard.press('Enter');
-  await expect.poll(paused).toBe(true);
-  await page.locator('footer').scrollIntoViewIfNeeded();
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await expect(page.locator('.film-playback')).toHaveText('배경 영상 재생');
-  await expect.poll(paused).toBe(true);
+test('회원이 권장 수용인원과 이용시간을 확인하고 예약을 즉시 확정한다', async ({ page }) => {
+  await loginAs(page, '일반 회원', '/spaces/s-gym');
+  await expect(page.getByText(/권장 40명/).first()).toBeVisible();
+  await page
+    .getByRole('button', { name: /예약 가능/ })
+    .first()
+    .click();
+  await page.locator('input[name="companionNos"]').fill('00002026,00002026');
+  await page.locator('[name="purpose"]').fill('동아리 체육 연습');
+  await page.locator('input[name="agreePrivacy"]').check();
+  await page.getByRole('button', { name: '예약 내용 확인' }).click();
+  await expect(page.getByText(/같은 회원번호/)).toBeVisible();
+  await page.locator('input[name="companionNos"]').fill('');
+  await page.getByRole('button', { name: '예약 내용 확인' }).click();
+  const dialog = page.getByRole('dialog', { name: '이대로 예약할까요?' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: '예약 확정' }).click();
+  await expect(page.getByText('예약이 확정되었습니다')).toBeVisible();
+  await expect(page.getByRole('link', { name: '예약 내역 및 취소' })).toBeVisible();
 });
 
 test('900px에서 메뉴 배치에 따라 업무 영역과 목록이 본문 폭에 맞춘다 @desktop', async ({ page }) => {

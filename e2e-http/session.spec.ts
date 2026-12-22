@@ -10,7 +10,7 @@ test('브라우저가 실제 API로 프로그램을 조회하고 회원 세션�
       new URL(response.url()).origin === new URL(api).origin &&
       new URL(response.url()).pathname === '/api/v1/programs',
   );
-  await page.goto('/programs');
+  await page.goto('/programs?view=list');
   const programs = await programsResponse;
   expect(programs.status()).toBe(200);
   const { data } = await programs.json();
