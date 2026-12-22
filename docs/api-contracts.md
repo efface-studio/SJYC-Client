@@ -94,7 +94,7 @@
 
 회원 목록의 `status=awaiting`은 법정대리인 확인 대기 중인 신청, `status=active`는 승인 대기를 제외한 정상 회원이다. 회원번호로 정확히 검색할 수 있으며 키오스크 전용 회원은 이메일과 비밀번호를 사용하지 않는다.
 
-시설 예약 목록의 `status`에는 `reserved`(입실 전), `inUse`(이용 중), `checkedOut`(퇴실 완료), `unclaimed`(미입실), `cancelled`(취소)를 사용한다. 기존 `approved`는 당일 대시보드에서 취소되지 않은 확정 건 전체를 조회할 때 사용한다. 입실 없이 시작 후 10분이 지나면 현장 이용으로 전환되며 취소 처리 후에는 사유를 취소 내역에서 확인한다.
+시설 예약 목록의 `status`에는 `reserved`(입실 전), `inUse`(이용 중), `checkedOut`(퇴실 완료), `unclaimed`(미입실), `cancelled`(취소)를 사용한다. 기존 `approved`는 당일 대시보드에서 취소되지 않은 확정 건 전체를 조회할 때 사용한다. 시작 후 10분 동안 입실하지 않으면 현장 이용에 개방한다. 자동 개방 처리 시 `status=cancelled`와 `noShowAt`을 함께 저장한다. `noShowAt`이 있으면 처리 직전과 동일하게 미입실 목록에 표시하고 일반 취소에서 제외한다.
 
 모든 관리자 변경은 서버가 감사 이벤트(`actor, action, target, summary, at`)를 남긴다. 개인정보 원문은 summary 에 넣지 않는다.
 
