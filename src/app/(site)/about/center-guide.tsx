@@ -137,9 +137,7 @@ export function CenterGuide() {
             <Link className="guide-underlink" href="/programs">
               프로그램 찾기 <ArrowUpRight size={16} aria-hidden />
             </Link>
-            <Link className="guide-underlink" href="/gallery">
-              센터 소식·갤러리 <ArrowUpRight size={16} aria-hidden />
-            </Link>
+
             <Link className="guide-underlink" href="/qna">
               자주 묻는 질문·1:1 문의 <ArrowUpRight size={16} aria-hidden />
             </Link>

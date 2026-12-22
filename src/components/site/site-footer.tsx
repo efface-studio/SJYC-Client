@@ -63,11 +63,9 @@ const GROUPS: { title: string; links: FooterLink[] }[] = [
     title: '서비스',
     links: [
       { href: '/programs', label: '프로그램 신청' },
-      { href: '/spaces', label: '공간 예약' },
-      { href: '/rentals', label: '물품 대여' },
+      { href: '/spaces', label: '시설 이용' },
       { href: '/clubs', label: '동아리' },
       { href: '/notices', label: '공지사항' },
-      { href: '/gallery', label: '센터 소식·갤러리' },
     ],
   },
   {

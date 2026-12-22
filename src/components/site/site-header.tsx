@@ -5,7 +5,7 @@ import { Bell, Menu, UserRound } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useCallback, useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { api } from '@/api';
 import { buttonClass } from '@/components/ui/button';
 import { Modal } from '@/components/ui/dialog';
@@ -17,15 +17,15 @@ import { useLogout, useSession } from '@/features/auth/session';
 import { cn } from '@/lib/cn';
 
 const MORE = [
-  { href: '/gallery', label: '센터 소식·갤러리' },
-  { href: '/programs/calendar', label: '프로그램 일정 달력' },
   { href: '/qna', label: '자주 묻는 질문·1:1 문의' },
   { href: '/policies/terms', label: '이용약관' },
   { href: '/policies/privacy', label: '개인정보처리방침' },
 ] as const;
 
 export function isActive(pathname: string, href: string): boolean {
-  return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+  return href === '/'
+    ? pathname === '/'
+    : (href === '/spaces' && pathname === '/rentals') || pathname === href || pathname.startsWith(`${href}/`);
 }
 
 export function Logo({ className, onDark = false }: { className?: string; onDark?: boolean }) {
@@ -77,11 +77,7 @@ function watchPosition(update: () => void) {
   window.addEventListener('scroll', update, { passive: true });
   window.addEventListener('resize', update);
   window.addEventListener('pageshow', update);
-  const resize = new ResizeObserver(update);
-  const film = document.querySelector('.center-film');
-  if (film) resize.observe(film);
   return () => {
-    resize.disconnect();
     window.removeEventListener('scroll', update);
     window.removeEventListener('resize', update);
     window.removeEventListener('pageshow', update);
@@ -95,18 +91,11 @@ export function SiteHeader() {
     label: NAV_LINKS[key],
   }));
   const pathname = usePathname();
-  const home = pathname === '/';
-  const readPosition = useCallback(() => {
-    if (window.scrollY <= 24) return 'top';
-    if (home) {
-      const film = document.querySelector('.center-film');
-      const bar = document.querySelector('.site-header > .container-page');
-      if (film && bar && film.getBoundingClientRect().bottom >= bar.clientHeight) return 'film';
-    }
-    return 'content';
-  }, [home]);
-  const position = useSyncExternalStore(watchPosition, readPosition, () => 'initial');
-  const onFilm = home && position !== 'content';
+  const position = useSyncExternalStore(
+    watchPosition,
+    () => (window.scrollY <= 24 ? 'top' : 'content'),
+    () => 'initial',
+  );
   const router = useRouter();
   const toast = useToast();
   const { data: session } = useSession();
@@ -123,16 +112,9 @@ export function SiteHeader() {
     });
 
   return (
-    <header
-      className={cn(
-        'site-header sticky top-0 z-30',
-        home && 'over-film',
-        onFilm && 'on-film',
-        (position === 'film' || position === 'content') && 'is-scrolled',
-      )}
-    >
+    <header className={cn('site-header sticky top-0 z-30', position === 'content' && 'is-scrolled')}>
       <div className="container-page flex h-14 items-center justify-between gap-4 md:h-[72px]">
-        <Logo onDark={onFilm} />
+        <Logo />
 
         <nav aria-label="주 메뉴" className="full-navigation hidden lg:block">
           <ul className="flex items-center gap-1">

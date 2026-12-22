@@ -1,7 +1,9 @@
 'use client';
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { httpRequest } from '@/api/http';
 import { errorMessage } from '@/api/errors';
+import { companionSchema, readCompanions } from '@/domain/membership';
+import { CompanionInput } from './membership';
 import { Feedback, Party, total, useList } from './fields';
 import type { PartyRow } from '@/domain/rental';
 export type Kind =
@@ -19,8 +21,8 @@ export type Kind =
 export const titles: Record<Kind, string> = {
   enter: '입장하기',
   leave: '나가기',
-  reserve: '시설 이용 신청',
-  start: '시설 이용 시작',
+  reserve: '빈 공간 현장 이용',
+  start: '예약 방문 등록',
   end: '예약 취소 · 퇴실',
   enroll: '프로그램 안내 · 신청',
   attend: '출석 체크',
@@ -31,6 +33,8 @@ export const titles: Record<Kind, string> = {
 };
 export type Act = (body: Record<string, unknown>) => Promise<void>;
 interface Space {
+  branch: string;
+  maxHours: number;
   id: string;
   name: string;
   floor: string;
@@ -39,6 +43,7 @@ interface Space {
   slots: { start: string; end: string; state: string }[];
 }
 interface Program {
+  branch: string;
   id: string;
   title: string;
   target: string;
@@ -58,25 +63,25 @@ interface Program {
 const getSpaces = () => httpRequest<Space[]>('GET', '/kiosk/spaces');
 const getPrograms = () => httpRequest<Program[]>('GET', '/kiosk/programs');
 
-export function Rooms({
-  board,
-  identity,
-  act,
-  token,
-}: {
-  board: boolean;
-  identity: ReactNode;
-  act: Act;
-  token: string;
-}) {
+export function Rooms({ board, act, token }: { board: boolean; act: Act; token: string }) {
   const rooms = useList(getSpaces, 15000),
     [filters, setFilters] = useState<string[]>([]),
     [id, setId] = useState(''),
     [times, setTimes] = useState<string[]>([]),
-    [party, setParty] = useState<PartyRow[]>([]);
+    [companions, setCompanions] = useState(''),
+    [branch, setBranch] = useState('');
+  const numbers = useMemo(() => readCompanions(companions), [companions]);
+  const branches = [...new Set(rooms.value?.map((s) => s.branch))];
+  const activeBranch = branch || branches[0];
+  const contiguous = times.every(
+    (time, i) => !i || Number(time.slice(0, 2)) === Number(times[i - 1]!.slice(0, 2)) + 1,
+  );
   const [review, setReview] = useState(false);
   const selected = rooms.value?.find((s) => s.id === id),
-    visible = rooms.value?.filter((s) => !filters.length || filters.includes(s.floor)) ?? [];
+    visible =
+      rooms.value?.filter(
+        (s) => s.branch === activeBranch && (!filters.length || filters.includes(s.floor)),
+      ) ?? [];
   return (
     <Feedback error={rooms.error} loading={!rooms.value} retry={rooms.reload}>
       {!board && !selected && (
@@ -88,21 +93,38 @@ export function Rooms({
       {!selected ? (
         <>
           <fieldset className="ks-filter">
+            <legend>지점</legend>
+            {branches.map((b) => (
+              <button
+                key={b}
+                aria-pressed={activeBranch === b}
+                onClick={() => {
+                  setBranch(b);
+                  setFilters([]);
+                }}
+              >
+                {b}
+              </button>
+            ))}
+          </fieldset>
+          <fieldset className="ks-filter">
             <legend>위치 선택</legend>
             <button aria-pressed={!filters.length} onClick={() => setFilters([])}>
               전체
             </button>
-            {[...new Set(rooms.value?.map((r) => r.floor))].map((f) => (
-              <button
-                key={f}
-                aria-pressed={filters.includes(f)}
-                onClick={() =>
-                  setFilters(filters.includes(f) ? filters.filter((k) => k !== f) : [...filters, f])
-                }
-              >
-                {f}
-              </button>
-            ))}
+            {[...new Set(rooms.value?.filter((r) => r.branch === activeBranch).map((r) => r.floor))].map(
+              (f) => (
+                <button
+                  key={f}
+                  aria-pressed={filters.includes(f)}
+                  onClick={() =>
+                    setFilters(filters.includes(f) ? filters.filter((k) => k !== f) : [...filters, f])
+                  }
+                >
+                  {f}
+                </button>
+              ),
+            )}
           </fieldset>
           {!visible.length && <p className="ks-empty">표시할 시설이 없습니다.</p>}
           {visible.map((s) =>
@@ -123,7 +145,7 @@ export function Rooms({
               <button key={s.id} className="ks-row" onClick={() => setId(s.id)}>
                 <span>
                   <small>
-                    {s.floor} · 최대 {s.capacity}명
+                    {s.floor} · 권장 {s.capacity}명 · 최대 {s.maxHours}시간
                   </small>
                   <strong>{s.name}</strong>
                 </span>
@@ -144,11 +166,14 @@ export function Rooms({
           >
             ← 공간 선택
           </button>
-          <h2>{selected.name}</h2>
+          <h2>
+            {selected.branch} · {selected.name}
+          </h2>
           <p>{selected.description}</p>
           {!review ? (
             <>
-              <h3>오늘 이용 시간</h3>
+              <h3>오늘 이용 시간 · 최대 {selected.maxHours}시간</h3>
+              <p>연속된 시간을 선택하세요. 현재 시간대를 선택하면 즉시 입실합니다.</p>
               <div className="ks-timegrid">
                 {selected.slots.map((t) => (
                   <button
@@ -169,10 +194,11 @@ export function Rooms({
                 ))}
               </div>
               {!selected.slots.length && <p>오늘 이용 가능한 시간이 없습니다.</p>}
-              <details>
-                <summary>추가 이용 인원 · {total(party)}명</summary>
-                <Party value={party} change={setParty} />
-              </details>
+              <CompanionInput value={companions} change={setCompanions} capacity={selected.capacity} />
+              {!contiguous && <p role="alert">연속된 시간만 선택해 주세요.</p>}
+              {times.length > selected.maxHours && (
+                <p role="alert">최대 {selected.maxHours}시간까지 선택할 수 있습니다.</p>
+              )}
               <button
                 className="ks-primary"
                 disabled={
@@ -180,7 +206,9 @@ export function Rooms({
                   times.some(
                     (time) => !selected.slots.some((s) => s.start === time && s.state === '이용가능'),
                   ) ||
-                  1 + total(party) > selected.capacity
+                  !companionSchema.safeParse(numbers).success ||
+                  times.length > selected.maxHours ||
+                  !contiguous
                 }
                 onClick={() => setReview(true)}
               >
@@ -188,16 +216,14 @@ export function Rooms({
               </button>
             </>
           ) : (
-            identity || (
-              <RoomQuote
-                token={token}
-                id={id}
-                starts={times}
-                party={party}
-                act={act}
-                back={() => setReview(false)}
-              />
-            )
+            <RoomQuote
+              token={token}
+              id={id}
+              starts={times}
+              companionNos={numbers}
+              act={act}
+              back={() => setReview(false)}
+            />
           )}
         </>
       )}
@@ -208,14 +234,14 @@ function RoomQuote({
   token,
   id,
   starts,
-  party,
+  companionNos,
   act,
   back,
 }: {
   token: string;
   id: string;
   starts: string[];
-  party: PartyRow[];
+  companionNos: string[];
   act: Act;
   back: () => void;
 }) {
@@ -224,9 +250,9 @@ function RoomQuote({
       httpRequest<{ remaining: number; free: number; cost: number; walkIn: boolean }>(
         'POST',
         '/kiosk/actions',
-        { bearer: token, body: { kind: 'quote', id, starts, party } },
+        { bearer: token, body: { kind: 'quote', id, starts, companionNos } },
       ),
-    [token, id, starts, party],
+    [token, id, starts, companionNos],
   );
   const q = useList(get);
   return (
@@ -236,8 +262,9 @@ function RoomQuote({
       </button>
       <Feedback error={q.error} loading={!q.value} retry={q.reload}>
         <p>
-          {starts.join(', ')} 이용 시작 · 총 {1 + total(party)}명
+          {starts.join(', ')} 시간대 · 총 {1 + companionNos.length}명
         </p>
+        <p>동반 회원 {companionNos.length ? companionNos.join(', ') : '없음'}</p>
         <p>
           남은 예약 {q.value?.remaining}시간 · 현장 이용 {q.value?.free}회
         </p>
@@ -245,8 +272,11 @@ function RoomQuote({
           예약 시간에서 {q.value?.cost}시간을 사용합니다.
           {q.value?.walkIn ? ' 현재 시간대는 즉시 이용을 시작합니다.' : ''}
         </p>
-        <button className="ks-primary" onClick={() => void act({ kind: 'reserve', id, starts, party })}>
-          시설 이용 신청 확정
+        <button
+          className="ks-primary"
+          onClick={() => void act({ kind: 'reserve', id, starts, companionNos })}
+        >
+          {q.value?.walkIn ? '실제 인원 확인 및 입실' : '예약 확정'}
         </button>
       </Feedback>
     </>
@@ -280,7 +310,7 @@ export function Programs({ identity, act }: { identity: ReactNode; act: Act }) {
               >
                 <span>
                   <small>
-                    {p.category.name} · {p.place}
+                    {p.branch} · {p.category.name} · {p.place}
                   </small>
                   <strong>{p.title}</strong>
                 </span>
@@ -363,6 +393,8 @@ interface Choice {
   detail: string;
   started?: boolean;
   canStart?: boolean;
+  canCancel?: boolean;
+  planned?: string[];
 }
 export function MineAction({
   kind,
@@ -385,7 +417,22 @@ export function MineAction({
   );
   const list = useList(get),
     [ids, setIds] = useState<string[]>([]);
-  const rows = list.value?.filter((c) => kind !== 'start' || c.canStart) ?? [];
+  const [companions, setCompanions] = useState('');
+  const numbers = readCompanions(companions);
+  const rows =
+    list.value?.filter((c) =>
+      kind === 'start' ? c.canStart : kind === 'end' ? c.started || c.canCancel : true,
+    ) ?? [];
+  const selected = rows.find((c) => c.id === ids[0]);
+  const targets = rows.filter((c) => ids.includes(c.id));
+  const confirmTitle =
+    kind !== 'end' || !targets.length
+      ? titles[kind]
+      : targets.every((c) => c.started)
+        ? '퇴실'
+        : targets.every((c) => !c.started)
+          ? '예약 취소'
+          : titles.end;
   return (
     <Feedback loading={!list.value} error={list.error} retry={list.reload}>
       {rows.length ? (
@@ -394,15 +441,16 @@ export function MineAction({
             <button
               className="ks-row"
               aria-pressed={ids.includes(c.id)}
-              onClick={() =>
+              onClick={() => {
+                setCompanions('');
                 setIds(
                   kind === 'end'
                     ? ids.includes(c.id)
                       ? ids.filter((id) => id !== c.id)
                       : [...ids, c.id]
                     : [c.id],
-                )
-              }
+                );
+              }}
               key={c.id}
             >
               <span>
@@ -412,17 +460,34 @@ export function MineAction({
               {kind === 'end' ? (c.started ? '퇴실' : '취소') : '선택'}
             </button>
           ))}
+          {kind === 'start' && selected && (
+            <>
+              <h3>실제 입실 인원 확인</h3>
+              <CompanionInput value={companions} change={setCompanions} planned={selected.planned ?? []} />
+            </>
+          )}
           <button
-            disabled={!ids.length}
+            disabled={
+              !ids.length || (kind === 'start' && (!selected || !companionSchema.safeParse(numbers).success))
+            }
             className="ks-primary"
-            onClick={() => void act(kind === 'end' ? { kind, ids } : { kind, id: ids[0] })}
+            onClick={() =>
+              void act(
+                kind === 'end'
+                  ? { kind, ids }
+                  : kind === 'start'
+                    ? { kind, id: ids[0], companionNos: numbers }
+                    : { kind, id: ids[0] },
+              )
+            }
           >
-            {titles[kind]} 확정
+            {confirmTitle} 확정
           </button>
         </>
       ) : (
         <p className="ks-empty">
-          현재 처리할 내역이 없습니다.{kind === 'start' ? ' 이용 시작은 예약 30분 전부터 가능합니다.' : ''}
+          현재 처리할 내역이 없습니다.
+          {kind === 'start' ? ' 예약 30분 전부터 시작 후 10분 이내에 방문 등록해 주세요.' : ''}
         </p>
       )}
     </Feedback>

@@ -1,3 +1,4 @@
+import type { MemberProfile, MembershipResult } from '@/domain/membership';
 import type { ContactSettings, ContactPatch } from '@/domain/login-contact';
 import type { ApplicationEditInput } from '@/domain/types';
 import type { DevLocation, DevView, DevCommand } from '@/domain/developer-console';
@@ -74,6 +75,7 @@ import type {
  */
 
 export interface ProgramQuery {
+  month?: string;
   q?: string;
   categoryId?: string;
   recruitStatus?: RecruitStatus;
@@ -117,12 +119,15 @@ export interface ApiClient {
     signup(input: SignupInput): Promise<SignupPhoneState>;
     signupPhone(): Promise<SignupPhoneState>;
     resendPhone(phone?: string): Promise<SignupPhoneState>;
-    confirmPhone(code: string): Promise<{ signedIn: boolean }>;
+    confirmPhone(
+      code: string,
+    ): Promise<{ signedIn: boolean; memberNo?: string | null; pendingApproval?: boolean }>;
     resendVerification(email: string): Promise<void>;
     requestPasswordReset(email: string): Promise<void>;
     resetPassword(token: string, password: string): Promise<void>;
   };
   me: {
+    completeMembership(input: MemberProfile): Promise<MembershipResult>;
     profilePhoto(): Promise<{ image: string | null }>;
     setProfilePhoto(image: string | null): Promise<{ image: string | null }>;
     updateProfile(input: ProfileInput): Promise<User>;
@@ -290,7 +295,7 @@ export interface ApiClient {
       reservations(
         query: AdminListQuery & { spaceId?: string; date?: string },
       ): Promise<Page<SpaceReservation>>;
-      decideReservation(id: string, decision: Decision, reason: string | null): Promise<SpaceReservation>;
+      changeStatus(id: string, action: 'cancel' | 'checkout', reason: string): Promise<{ updated: boolean }>;
     };
     inquiries: {
       list(query: AdminListQuery): Promise<Page<Inquiry>>;

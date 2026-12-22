@@ -39,8 +39,25 @@ export default function VerifyPhonePage() {
           <div className="phone-check final">
             <Check aria-hidden />
           </div>
-          <h1>가입이 완료되었습니다</h1>
-          {f.verify.data?.signedIn ? (
+          <h1>
+            {f.verify.data?.pendingApproval ? '법정대리인 확인을 기다리고 있어요' : '가입이 완료되었습니다'}
+          </h1>
+          {f.verify.data?.memberNo && (
+            <p>
+              회원번호 <strong>{f.verify.data.memberNo}</strong>
+            </p>
+          )}
+          {f.verify.data?.pendingApproval ? (
+            <>
+              <p>
+                센터에 법정대리인 동의 증빙을 제출해 주세요. 담당자가 확인하면 회원번호가 발급되고 로그인할 수
+                있습니다.
+              </p>
+              <Link className={buttonClass({ size: 'lg' })} href="/">
+                홈으로
+              </Link>
+            </>
+          ) : f.verify.data?.signedIn ? (
             <Button
               block
               onClick={async () => {

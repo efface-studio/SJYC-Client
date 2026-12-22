@@ -15,7 +15,8 @@ import { Button, buttonClass } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { EmptyState, ErrorState, ListSkeleton } from '@/components/ui/states';
 import { useToast } from '@/components/ui/toast';
-import { APPLICATION_STATUS, CLUB_APPLICATION_STATUS, RESERVATION_STATUS } from '@/domain/labels';
+import { APPLICATION_STATUS, CLUB_APPLICATION_STATUS, RESERVATION_PHASE } from '@/domain/labels';
+import { reservationPhase } from '@/domain/space';
 import type { SpaceReservation } from '@/domain/types';
 import { useSession } from '@/features/auth/session';
 import { formatDate } from '@/lib/format';
@@ -60,19 +61,25 @@ function MyReservations() {
       ) : (
         <ul className="divide-y divide-line border-y border-line">
           {reservations.data.map((r) => {
-            const base = RESERVATION_STATUS[r.status];
-            const s = { ...base, text: r.checkedOutAt ? '퇴실 완료' : r.checkedInAt ? '이용 중' : base.text };
+            const phase = reservationPhase(r);
+            const s = RESERVATION_PHASE[phase];
             return (
               <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-4">
                 <div className="min-w-0 flex-1">
                   <Badge tone={s.tone}>{s.text}</Badge>
-                  <p className="mt-1 font-semibold">{r.spaceName}</p>
+                  <p className="mt-1 font-semibold">
+                    {r.branch && r.branch + ' · '}
+                    {r.spaceName}
+                  </p>
                   <p className="text-sm text-ink-600 tabular-nums">
                     {r.date} {r.startTime}–{r.endTime} · {r.headcount}명
                   </p>
+                  {phase === 'reserved' && (
+                    <p className="mt-1 text-sm text-ink-600">시작 10분 안에 키오스크에서 입실해 주세요.</p>
+                  )}
                   {r.reason && <p className="mt-1 text-sm text-ink-700">사유: {r.reason}</p>}
                 </div>
-                {r.cancellable && (
+                {phase === 'reserved' && r.cancellable && (
                   <Button variant="secondary" size="sm" onClick={() => setTarget(r)}>
                     예약 취소
                   </Button>

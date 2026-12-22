@@ -2,6 +2,9 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/api';
+import { can } from '@/domain/permissions';
+import { useSession } from '@/features/auth/session';
+import { MembershipApproval } from '@/components/admin/membership-approval';
 import { AdminPage } from '@/components/admin/admin-page';
 import { DataList, RowLink, type Column } from '@/components/admin/data-list';
 import { FilterBar, FilterSelect, optionsOf } from '@/components/admin/filter-bar';
@@ -10,7 +13,7 @@ import { QueryState } from '@/components/admin/query-state';
 import { Badge } from '@/components/ui/badge';
 import { Pagination } from '@/components/ui/pagination';
 import { EmptyState } from '@/components/ui/states';
-import { USER_STATUS } from '@/domain/labels';
+import { MEMBER_FILTERS, memberState } from '@/domain/labels';
 import { ROLE_LABEL } from '@/domain/permissions';
 import type { User } from '@/domain/types';
 import { formatDate } from '@/lib/format';
@@ -32,7 +35,10 @@ const COLUMNS: Column<User>[] = [
         <span aria-hidden>{Array.from(u.name)[0]}</span>
         <div className="list-subject">
           <RowLink href={`/admin/members/${u.id}`}>{u.name}</RowLink>
-          <small>{u.email}</small>
+          <small>
+            {u.pendingApproval ? '법정대리인 확인 대기' : (u.memberNo ?? '회원정보 등록 필요')}
+            {u.email ? ' · ' + u.email : ' · 키오스크'}
+          </small>
         </div>
       </div>
     ),
@@ -55,7 +61,10 @@ const COLUMNS: Column<User>[] = [
     key: 'status',
     header: '상태',
     status: true,
-    cell: (u) => <Badge tone={USER_STATUS[u.status].tone}>{USER_STATUS[u.status].text}</Badge>,
+    cell: (u) => {
+      const state = MEMBER_FILTERS[memberState(u)];
+      return <Badge tone={state.tone}>{state.text}</Badge>;
+    },
   },
 ];
 
@@ -63,7 +72,7 @@ function MemberList() {
   const lp = useListParams();
   const query = {
     q: lp.q || undefined,
-    status: oneOf(lp.get('status'), USER_STATUS) || undefined,
+    status: oneOf(lp.get('status'), MEMBER_FILTERS) || undefined,
     sort: lp.sort,
     page: lp.page,
     pageSize: ADMIN_PAGE_SIZE,
@@ -77,9 +86,9 @@ function MemberList() {
     <>
       <FilterBar
         searchLabel="회원 검색"
-        placeholder="이름 또는 이메일"
+        placeholder="이름, 이메일, 회원번호"
         total={members.data?.total}
-        primary={<FilterSelect label="상태" param="status" options={optionsOf(USER_STATUS)} />}
+        primary={<FilterSelect label="상태" param="status" options={optionsOf(MEMBER_FILTERS)} />}
         secondary={<FilterSelect label="정렬" param="sort" options={SORT} />}
       />
       <QueryState
@@ -113,6 +122,7 @@ function MemberList() {
 }
 
 export default function AdminMembersPage() {
+  const manage = can(useSession().data?.user, 'member.manage');
   return (
     <AdminPage
       view="list"
@@ -121,6 +131,7 @@ export default function AdminMembersPage() {
       docTitle="회원 관리"
       description="개인정보는 업무에 필요한 최소 범위만 표시합니다."
     >
+      {manage && <MembershipApproval />}
       <MemberList />
     </AdminPage>
   );

@@ -24,6 +24,7 @@ const nextConfig: NextConfig = {
   async headers() {
     const privateRoutes = [
       '/admin/:path*',
+      '/kiosk',
       '/my/:path*',
       '/login',
       '/signup/:path*',
@@ -46,6 +47,10 @@ const nextConfig: NextConfig = {
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
         ],
+      },
+      {
+        source: '/kiosk',
+        headers: [{ key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' }],
       },
     ];
   },

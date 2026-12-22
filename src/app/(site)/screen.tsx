@@ -7,7 +7,7 @@ import {
   ArrowUpRight,
   CalendarDays,
   Clock3,
-  Images,
+  Package,
   MapPin,
   MessageCircle,
   Phone,
@@ -16,7 +16,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Fragment, useSyncExternalStore, type ReactNode } from 'react';
 import { api } from '@/api';
-import { CenterFilm } from '@/components/site/center-film';
+import { calendarQuery } from '@/api/calendar';
+import { branchName } from '@/components/site/branch-filter';
 import { EmptyState, ErrorState, ListSkeleton } from '@/components/ui/states';
 import { useSiteSettings } from '@/features/settings/use-settings';
 import { homeHoursOn } from '@/config/center';
@@ -24,8 +25,7 @@ import { orderedKeys } from '@/config/site-settings';
 import { HOME_SECTIONS } from '@/domain/site-settings';
 import { todayKst } from '@/lib/format';
 import { NoticeItem } from '@/features/notices/notice-item';
-import { remainingSeats } from '@/domain/program';
-import { daysUntil, formatShortDate } from '@/lib/format';
+import { formatShortDate, toDateInput } from '@/lib/format';
 import { useCategoryName } from '@/features/programs/program-card';
 import './home.css';
 
@@ -97,18 +97,26 @@ function TodayHours() {
 }
 
 const ACTIVITIES = [
-  { href: '/programs', label: '프로그램 찾기', image: '/media/program-studio.webp' },
-  { href: '/spaces', label: '공간 예약', image: '/media/spaces/gym.webp' },
+  { href: '/programs', label: '프로그램 일정', image: '/media/program-studio.webp' },
+  { href: '/spaces', label: '시설 이용', image: '/media/spaces/gym.webp' },
   { href: '/clubs', label: '동아리 가입', image: '/media/clubs-studio.webp' },
 ];
 
 export default function HomePage() {
   const center = useSiteSettings();
   const photos = [center.programImage, center.spaceImage, center.clubImage];
-  const programs = useQuery({
-    queryKey: ['programs', { recruitStatus: 'open', pageSize: 5 }],
-    queryFn: () => api.programs.list({ recruitStatus: 'open', pageSize: 5 }),
-  });
+  const today = useSyncExternalStore(watchDate, todayKst, () => '');
+  const programs = useQuery({ ...calendarQuery(today.slice(0, 7)), enabled: !!today });
+  const spaces = useQuery({ queryKey: ['spaces'], queryFn: () => api.spaces.list() });
+  const branches = [...new Set((spaces.data ?? []).map(branchName))];
+  const upcoming = (programs.data ?? [])
+    .filter(
+      (p) =>
+        toDateInput(p.endsAt) >= today &&
+        (toDateInput(p.startsAt).slice(0, 7) <= today.slice(0, 7) || toDateInput(p.recruitEndsAt) >= today),
+    )
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
+    .slice(0, 5);
   const notices = useQuery({
     queryKey: ['notices', { pageSize: 5 }],
     queryFn: () => api.notices.list({ pageSize: 5 }),
@@ -118,6 +126,20 @@ export default function HomePage() {
     services: (
       <nav className="home-services" aria-labelledby="home-services-title">
         <h2 id="home-services-title">센터 이용 바로가기</h2>
+        {!!branches.length && (
+          <div className="mb-4 flex flex-wrap items-center gap-x-4 border-y border-line text-[15px]">
+            <strong>지점별 시설</strong>
+            {branches.map((branch) => (
+              <Link
+                key={branch}
+                href={'/spaces?branch=' + encodeURIComponent(branch) + '#directory-content'}
+                className="inline-flex min-h-11 items-center gap-1 hover:underline"
+              >
+                {branch} <ArrowUpRight size={15} aria-hidden />
+              </Link>
+            ))}
+          </div>
+        )}
         <div className="home-service-grid">
           {ACTIVITIES.map((item, index) => (
             <Link key={item.href} href={item.href} className="home-service">
@@ -140,9 +162,9 @@ export default function HomePage() {
     programs: (
       <section className="home-recruit" aria-labelledby="recruit-heading">
         <div className="recruit-lead">
-          <h2 id="recruit-heading">모집 중인 프로그램</h2>
+          <h2 id="recruit-heading">이달의 프로그램</h2>
           <Link href="/programs">
-            전체 프로그램 <ArrowRight size={18} aria-hidden />
+            일정 달력 <ArrowRight size={18} aria-hidden />
           </Link>
         </div>
         <div className="recruit-list">
@@ -150,29 +172,33 @@ export default function HomePage() {
             <ListSkeleton rows={3} />
           ) : programs.isError ? (
             <ErrorState error={programs.error} onRetry={() => void programs.refetch()} />
-          ) : !programs.data.items.length ? (
+          ) : !upcoming.length ? (
             <EmptyState
-              title="지금 모집 중인 프로그램이 없습니다"
-              description="모집 예정 프로그램은 전체 프로그램에서 확인할 수 있습니다."
+              title="이달에 남은 프로그램이 없습니다"
+              description="다음 달 일정은 프로그램 달력에서 확인하세요."
             />
           ) : (
             <ul className="home-program-board">
-              {programs.data.items.map((p) => (
+              {upcoming.map((p) => (
                 <li key={p.id}>
                   <Link href={'/programs/' + p.id} className="recruit-ticket">
                     <div className="ticket-heading">
-                      <span>{categoryName(p.categoryId)}</span>
+                      <span>{branchName(p)}</span>
                       <strong>
-                        {daysUntil(p.recruitEndsAt) <= 0 ? '오늘 마감' : 'D-' + daysUntil(p.recruitEndsAt)}
+                        {toDateInput(p.startsAt).slice(0, 7) > today.slice(0, 7)
+                          ? '모집 마감 ' + formatShortDate(p.recruitEndsAt)
+                          : toDateInput(p.startsAt) < today
+                            ? '운영 중'
+                            : formatShortDate(p.startsAt)}
                       </strong>
                     </div>
                     <h3>{p.title}</h3>
-                    <p>{p.target}</p>
+                    <p>
+                      {categoryName(p.categoryId)} · {p.target}
+                    </p>
                     <div className="ticket-stub">
-                      <span>
-                        <strong>{remainingSeats(p)}석</strong> 남음
-                      </span>
-                      <time dateTime={p.recruitEndsAt}>{formatShortDate(p.recruitEndsAt)} 마감</time>
+                      <span>{p.place}</span>
+                      <time dateTime={p.endsAt}>{formatShortDate(p.endsAt)}까지</time>
                       <ArrowUpRight size={16} aria-hidden />
                     </div>
                   </Link>
@@ -234,15 +260,15 @@ export default function HomePage() {
       </div>
     ),
     more: (
-      <nav className="home-extra" aria-label="센터 소식과 문의">
+      <nav className="home-extra" aria-label="이용 안내와 문의">
         <Link href="/programs/calendar">
           <CalendarDays aria-hidden />
           프로그램 일정
           <ArrowRight aria-hidden />
         </Link>
-        <Link href="/gallery">
-          <Images aria-hidden />
-          센터 소식·갤러리
+        <Link href="/rentals">
+          <Package aria-hidden />
+          물품 대여
           <ArrowRight aria-hidden />
         </Link>
         <Link href="/qna">
@@ -260,7 +286,7 @@ export default function HomePage() {
   };
   return (
     <div className="home-page">
-      <CenterFilm />
+      <h1 className="sr-only">{center.formalName}</h1>
       <div className="home-explore" id="explore">
         {orderedKeys(center.homeOrder, HOME_SECTIONS).map((key) => (
           <Fragment key={key}>{sections[key]}</Fragment>

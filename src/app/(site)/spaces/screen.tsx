@@ -1,5 +1,9 @@
 'use client';
 
+import { useState, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { BranchFilter, branchName } from '@/components/site/branch-filter';
+import { FacilityNav } from '@/components/site/facility-nav';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
@@ -13,11 +17,18 @@ import { FLOORS } from '@/config/center';
 import type { Space } from '@/domain/types';
 import { RESERVATION_MAX_DAYS_AHEAD, RESERVATION_MAX_HOURS } from '@/domain/space';
 
-export default function SpacesPage() {
+function SpaceDirectory() {
+  const params = useSearchParams();
   const spaces = useQuery({ queryKey: ['spaces'], queryFn: () => api.spaces.list() });
 
+  const [choice, selectBranch] = useState('');
+  const selected = choice || params.get('branch');
+  const branch =
+    (selected && spaces.data?.some((s) => branchName(s) === selected) ? selected : '') ||
+    (spaces.data?.length ? branchName(spaces.data[0]!) : '');
   const spacesByFloor = new Map<string, Space[]>();
   for (const space of spaces.data ?? []) {
+    if (branchName(space) !== branch) continue;
     const group = spacesByFloor.get(space.floor);
     if (group) group.push(space);
     else spacesByFloor.set(space.floor, [space]);
@@ -30,12 +41,15 @@ export default function SpacesPage() {
     <div className="directory-page directory-spaces">
       <DirectoryIntro kind="spaces" />
       <div id="directory-content" className="directory-content">
-        <div className="directory-toolbar">
+        <FacilityNav active="spaces" />
+        <div className="directory-toolbar flex-wrap">
           <h2>층별 공간</h2>
+          {!!spaces.data?.length && (
+            <BranchFilter items={spaces.data} value={branch} onChange={selectBranch} allowAll={false} />
+          )}
         </div>
         <p className="reservation-rule">
-          내일부터 {RESERVATION_MAX_DAYS_AHEAD}일 이내 · 1시간 단위 · 최대 {RESERVATION_MAX_HOURS}시간 ·
-          담당자 확인 후 확정
+          오늘부터 {RESERVATION_MAX_DAYS_AHEAD}일 이내 · 1시간 단위 · 즉시 확정 · 방문 시 키오스크 입실
         </p>
         {spaces.isPending ? (
           <DirectorySkeleton kind="spaces" />
@@ -56,8 +70,10 @@ export default function SpacesPage() {
                         <span className="min-w-0 flex-1">
                           <span className="block text-lg font-bold group-hover:underline">{s.name}</span>
                           <span className="mt-1 block text-sm text-ink-600">
-                            최대 {s.capacity}명 · {s.description}
+                            권장 {s.capacity}명 · 최대 {s.maxHours ?? RESERVATION_MAX_HOURS}시간 ·{' '}
+                            {s.category ?? '활동공간'}
                           </span>
+                          <span className="mt-1 block text-sm text-ink-600">{s.description}</span>
                           {!s.reservable && (
                             <Badge tone="warning" className="mt-1">
                               예약 중지
@@ -75,5 +91,12 @@ export default function SpacesPage() {
         )}
       </div>
     </div>
+  );
+}
+export default function SpacesPage() {
+  return (
+    <Suspense fallback={<DirectorySkeleton kind="spaces" />}>
+      <SpaceDirectory />
+    </Suspense>
   );
 }

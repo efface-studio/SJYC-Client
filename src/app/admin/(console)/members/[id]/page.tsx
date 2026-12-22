@@ -13,7 +13,7 @@ import { ConfirmDialog } from '@/components/ui/dialog';
 import { SelectField } from '@/components/ui/field';
 import { Callout } from '@/components/ui/states';
 import { useToast } from '@/components/ui/toast';
-import { OAUTH_PROVIDER_LABEL, USER_STATUS } from '@/domain/labels';
+import { MEMBER_FILTERS, memberState, OAUTH_PROVIDER_LABEL, USER_STATUS } from '@/domain/labels';
 import { assignableRoles, can, canManageUser, primaryRole, ROLE_LABEL } from '@/domain/permissions';
 import type { Role, User, UserStatus } from '@/domain/types';
 import { useSession } from '@/features/auth/session';
@@ -132,12 +132,17 @@ function MemberDetail() {
           <article className="review-record">
             <div className="flex flex-wrap items-center gap-3">
               <h2 className="text-lg font-bold">{u.name}</h2>
-              <Badge tone={USER_STATUS[u.status].tone}>{USER_STATUS[u.status].text}</Badge>
+              <Badge tone={MEMBER_FILTERS[memberState(u)].tone}>{MEMBER_FILTERS[memberState(u)].text}</Badge>
             </div>
             <dl className="console-surface mt-4 grid max-w-2xl grid-cols-[96px_1fr] gap-y-2 px-4 py-4 text-[15px]">
+              <dt className="text-ink-600">회원번호</dt>
+              <dd className="tabular-nums">
+                {u.pendingApproval ? '법정대리인 확인 대기' : (u.memberNo ?? '미발급')}
+              </dd>
               <dt className="text-ink-600">이메일</dt>
               <dd className="break-all">
-                {u.email} {!u.emailVerified && <span className="text-sm text-warning-800">(미인증)</span>}
+                {u.email || '키오스크 가입'}{' '}
+                {u.email && !u.emailVerified && <span className="text-sm text-warning-800">(미인증)</span>}
               </dd>
               <dt className="text-ink-600">역할</dt>
               <dd>{u.roles.map((r) => ROLE_LABEL[r]).join(', ')}</dd>

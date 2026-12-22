@@ -21,63 +21,80 @@
 
 ## 인증
 
-| 메서드 | 경로                                                        | 설명                                                                                                        |
-| ------ | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| GET    | `/auth/session`                                             | 현재 세션 `{ user, expiresAt }`, 없으면 401                                                                 |
-| POST   | `/auth/login`                                               | `{ email, password }` → 세션. 실패 메시지는 원인을 특정하지 않는다                                          |
-| POST   | `/auth/logout`                                              | 세션 폐기                                                                                                   |
-| POST   | `/auth/signup`                                              | 이름·이메일·비밀번호·생년월일·휴대전화·약관을 검증하고 휴대전화 인증을 시작한다. HttpOnly 쿠키를 발급한다.  |
-| GET    | `/auth/phone-verification`                                  | 현재 번호와 재발송 가능 시각, 코드 만료 시각을 조회한다.                                                    |
-| POST   | `/auth/phone-verification/resend`                           | 같은 번호는 30초 뒤 다시 요청한다. 새 번호를 전달하면 즉시 변경할 수 있다. 성공하면 이전 코드를 무효화한다. |
-| POST   | `/auth/phone-verification/confirm`                          | 여섯 자리 코드를 확인한 뒤 계정을 만든다. 소셜 가입은 세션도 발급한다.                                      |
-| POST   | `/auth/email-verification/resend`                           | `{ email }` (요청 제한)                                                                                     |
-| POST   | `/auth/password-reset`                                      | `{ email }` — 가입 여부와 무관하게 같은 응답                                                                |
-| POST   | `/auth/password-reset/confirm`                              | `{ token, password }`                                                                                       |
-| GET    | `/auth/oauth/{kakao\|naver\|apple\|google}/start?redirect=` | 서버 주도 OAuth 시작 (architecture.md 참고)                                                                 |
+| 메서드 | 경로                                                        | 설명                                                                                                                                                                |
+| ------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/auth/session`                                             | 현재 세션 `{ user, expiresAt }`, 없으면 401                                                                                                                         |
+| POST   | `/auth/login`                                               | `{ email, password }` → 세션. 실패 메시지는 원인을 특정하지 않는다                                                                                                  |
+| POST   | `/auth/logout`                                              | 세션 폐기                                                                                                                                                           |
+| POST   | `/auth/signup`                                              | 이름·이메일·비밀번호·실제 생년월일·성별·중구 거주 여부·휴대전화·약관 및 만 14세 미만 법정대리인 동의을 검증하고 휴대전화 인증을 시작한다. HttpOnly 쿠키를 발급한다. |
+| GET    | `/auth/phone-verification`                                  | 현재 번호와 재발송 가능 시각, 코드 만료 시각을 조회한다.                                                                                                            |
+| POST   | `/auth/phone-verification/resend`                           | 같은 번호는 30초 뒤 다시 요청한다. 새 번호를 전달하면 즉시 변경할 수 있다. 성공하면 이전 코드를 무효화한다.                                                         |
+| POST   | `/auth/phone-verification/confirm`                          | 여섯 자리 코드를 확인한 뒤 계정을 만든다. 소셜 가입은 세션도 발급한다.                                                                                              |
+| POST   | `/auth/email-verification/resend`                           | `{ email }` (요청 제한)                                                                                                                                             |
+| POST   | `/auth/password-reset`                                      | `{ email }` — 가입 여부와 무관하게 같은 응답                                                                                                                        |
+| POST   | `/auth/password-reset/confirm`                              | `{ token, password }`                                                                                                                                               |
+| GET    | `/auth/oauth/{kakao\|naver\|apple\|google}/start?redirect=` | 서버 주도 OAuth 시작 (architecture.md 참고)                                                                                                                         |
 
 ## 사용자
 
-| 메서드 | 경로                                                         | 설명                                                                      |
-| ------ | ------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| PATCH  | `/me/profile`                                                | `{ name, phone, agreeMarketing }` → User                                  |
-| DELETE | `/me`                                                        | 탈퇴                                                                      |
-| GET    | `/me/applications`, `/me/applications/{id}`                  | 본인 신청만 (타인 id 는 404)                                              |
-| POST   | `/me/applications/{id}/cancel`                               | 취소 기한 검사                                                            |
-| GET    | `/me/clubs`, `/me/club-applications`                         |                                                                           |
-| GET    | `/me/reservations` · POST `/me/reservations/{id}/cancel`     |                                                                           |
-| GET    | `/me/inquiries`, `/me/inquiries/{id}`                        | 본인 문의만                                                               |
-| GET    | `/me/notifications`                                          | 본인 알림 `Notification[]`, 최신순. 읽지 않은 수는 `readAt === null` 개수 |
-| POST   | `/me/notifications/read`                                     | `{ ids?: string[] }` — 생략하면 본인 알림 전체 읽음. 타인 id 는 무시      |
-| GET    | `/media`                                                     | 센터 공식 채널 사진·영상 `MediaItem[]`, 최신순                            |
-| GET    | `/program-categories`                                        | `[{ id, name, group }]`                                                   |
-| GET    | `/programs`, `/programs/{id}`                                | 게시 상태만. `recruitStatus` 는 서버 계산                                 |
-| POST   | `/programs/{id}/applications`                                | `{ phone, note, agreePrivacy }` → 접수번호(`receiptNo`) 발급              |
-| GET    | `/notices`, `/notices/{id}`                                  | 게시 상태만, 고정 공지 우선                                               |
-| GET    | `/clubs`, `/clubs/{id}`                                      |                                                                           |
-| GET    | `/clubs/{id}/members`, `/clubs/{id}/posts`                   | 동아리원만. 명단은 마스킹된 이름                                          |
-| POST   | `/clubs/{id}/applications`                                   | `{ motivation, agreePrivacy }`                                            |
-| GET    | `/spaces`, `/spaces/{id}`, `/spaces/{id}/availability?date=` | 1시간 단위 슬롯                                                           |
-| POST   | `/spaces/{id}/reservations`                                  | `{ date, startTime, endTime, headcount, phone, purpose, agreePrivacy }`   |
-| POST   | `/inquiries`                                                 | `{ category, title, body, agreePrivacy }`                                 |
-| GET    | `/faqs`                                                      | 게시된 FAQ                                                                |
-| GET    | `/policies/{terms\|privacy\|no-email}`                       | `{ title, body, confirmed, effectiveAt }`                                 |
+| 메서드 | 경로                                                         | 설명                                                                                                                                           |
+| ------ | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| PATCH  | `/me/profile`                                                | `{ name, phone, agreeMarketing }` → User                                                                                                       |
+| DELETE | `/me`                                                        | 탈퇴                                                                                                                                           |
+| GET    | `/me/applications`, `/me/applications/{id}`                  | 본인 신청만 (타인 id 는 404)                                                                                                                   |
+| POST   | `/me/applications/{id}/cancel`                               | 취소 기한 검사                                                                                                                                 |
+| GET    | `/me/clubs`, `/me/club-applications`                         |                                                                                                                                                |
+| GET    | `/me/reservations` · POST `/me/reservations/{id}/cancel`     |                                                                                                                                                |
+| GET    | `/me/inquiries`, `/me/inquiries/{id}`                        | 본인 문의만                                                                                                                                    |
+| GET    | `/me/notifications`                                          | 본인 알림 `Notification[]`, 최신순. 읽지 않은 수는 `readAt === null` 개수                                                                      |
+| POST   | `/me/notifications/read`                                     | `{ ids?: string[] }` — 생략하면 본인 알림 전체 읽음. 타인 id 는 무시                                                                           |
+| GET    | `/media`                                                     | 센터 공식 채널 사진·영상 `MediaItem[]`, 최신순                                                                                                 |
+| GET    | `/program-categories`                                        | `[{ id, name, group }]`                                                                                                                        |
+| GET    | `/programs?month=YYYY-MM`, `/programs/{id}`                  | 게시 상태만. `recruitStatus` 는 서버 계산                                                                                                      |
+| POST   | `/programs/{id}/applications`                                | `{ phone, note, agreePrivacy }` → 접수번호(`receiptNo`) 발급                                                                                   |
+| GET    | `/notices`, `/notices/{id}`                                  | 게시 상태만, 고정 공지 우선                                                                                                                    |
+| GET    | `/clubs`, `/clubs/{id}`                                      |                                                                                                                                                |
+| GET    | `/clubs/{id}/members`, `/clubs/{id}/posts`                   | 동아리원만. 명단은 마스킹된 이름                                                                                                               |
+| POST   | `/clubs/{id}/applications`                                   | `{ motivation, agreePrivacy }`                                                                                                                 |
+| GET    | `/spaces`, `/spaces/{id}`, `/spaces/{id}/availability?date=` | 1시간 단위 슬롯                                                                                                                                |
+| POST   | `/spaces/{id}/reservations`                                  | `{ date, startTime, endTime, headcount, companionNos, phone, purpose, agreePrivacy }` 인원은 대표자 1명과 동반 회원 수의 합이며 즉시 확정한다. |
+| POST   | `/inquiries`                                                 | `{ category, title, body, agreePrivacy }`                                                                                                      |
+| GET    | `/faqs`                                                      | 게시된 FAQ                                                                                                                                     |
+| GET    | `/policies/{terms\|privacy\|no-email}`                       | `{ title, body, confirmed, effectiveAt }`                                                                                                      |
+
+### 시설 이용
+
+- 기존 계정은 `PUT /me/membership`으로 실제 이용자 정보를 한 번 보완한다. 신청 결과는 `{ memberNo, pendingApproval }`이다. 회원번호는 맨 앞의 0을 포함한 8자리 문자열이다.
+- `POST /me/membership/qr`은 유효기간이 90초인 일회용 회원 QR을 발급한다. 이전 코드는 새로 발급할 때 무효가 된다.
+- 등록 단말에서 `POST /kiosk/membership/signup`으로 휴대전화 없이 가입한다. 조회와 본인 확인은 `POST /kiosk/membership/lookup`, `POST /kiosk/membership/confirm` 순서로 처리한다. 확인 후 발급되는 토큰은 시설 이용에만 쓴다.
+- `GET /admin/usage?from=YYYY-MM-DD&to=YYYY-MM-DD&branch=...`의 지점은 선택 항목이다. `/export`에 같은 조건과 `format=csv|daily|integrated`를 보내면 파일 본문으로 응답한다. CSV는 선택 기간, 전체실적은 종료일이 속한 달 전체, 통합실적은 해당 연도 1월 1일부터 종료일까지다.
+- 실적을 정정할 때는 조회한 버전 `revision`과 보고 사업 `program`, 명단 `people`, 제외 여부 `void`, 정정 사유 `reason`을 보낸다. 동시에 다른 담당자가 수정했으면 다시 조회한다.
 
 ## 관리자 (모두 서버 권한 검사 필수)
 
-| 메서드    | 경로                                                                                                                                           | 권한                        |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| GET       | `/admin/dashboard?periodDays=`                                                                                                                 | admin.access                |
-| CRUD      | `/admin/notices`                                                                                                                               | notice.write                |
-| CRUD      | `/admin/programs` (신청 이력이 있으면 삭제 불가 → 비공개 전환)                                                                                 | program.write               |
-| GET       | `/admin/applications`, `/admin/applications/{id}`                                                                                              | application.decide          |
-| POST      | `/admin/applications/decisions` `{ ids, decision, reason }` → `{ succeeded, failed[] }`                                                        | application.decide          |
-| GET/PATCH | `/admin/members`, `/admin/members/{id}` `{ roles?, status? }` (본인 변경 불가, `developer` 역할 부여·개발자 계정 변경은 developer.access 필요) | member.read / member.manage |
-| CRUD      | `/admin/clubs`, GET `/admin/club-applications`, POST `/admin/club-applications/{id}/decision`                                                  | club.manage                 |
-| GET/PUT   | `/admin/spaces`, GET `/admin/reservations`, POST `/admin/reservations/{id}/decision`                                                           | space.manage                |
-| GET/PUT   | `/admin/inquiries`, `/admin/inquiries/{id}/answer`                                                                                             | inquiry.answer              |
-| CRUD      | `/admin/faqs`                                                                                                                                  | inquiry.answer              |
-| GET/PUT   | `/admin/policies`, `/admin/policies/{key}` `{ body, effectiveAt }`                                                                             | policy.manage               |
-| GET       | `/admin/audit-events`                                                                                                                          | audit.read                  |
+| 메서드    | 경로                                                                                                                                           | 권한                                     |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| GET       | `/admin/dashboard?periodDays=`                                                                                                                 | admin.access                             |
+| CRUD      | `/admin/notices`                                                                                                                               | notice.write                             |
+| CRUD      | `/admin/programs` (신청 이력이 있으면 삭제 불가 → 비공개 전환)                                                                                 | program.write                            |
+| GET       | `/admin/applications`, `/admin/applications/{id}`                                                                                              | application.decide                       |
+| POST      | `/admin/applications/decisions` `{ ids, decision, reason }` → `{ succeeded, failed[] }`                                                        | application.decide                       |
+| GET/PATCH | `/admin/members`, `/admin/members/{id}` `{ roles?, status? }` (본인 변경 불가, `developer` 역할 부여·개발자 계정 변경은 developer.access 필요) | member.read / member.manage              |
+| CRUD      | `/admin/clubs`, GET `/admin/club-applications`, POST `/admin/club-applications/{id}/decision`                                                  | club.manage                              |
+| GET/POST  | `/admin/spaces` · PUT/DELETE `/admin/spaces/{id}`                                                                                              | space.manage                             |
+| GET/POST  | `/admin/spaces/{id}/blocks` · DELETE `/admin/spaces/{id}/blocks/{blockId}`                                                                     | space.manage                             |
+| GET       | `/admin/reservations` · POST `/admin/reservations/{id}/status`                                                                                 | space.manage, 취소·퇴실과 사유           |
+| GET       | `/admin/membership/pending` · POST `/admin/membership/{id}/approve`                                                                            | member.manage, 법정대리인 증빙 확인 필수 |
+| GET       | `/admin/usage`, `/admin/usage/export`, `/admin/spaces/report-programs`                                                                         | space.manage                             |
+| GET/PATCH | `/admin/usage/{id}`                                                                                                                            | space.manage와 member.manage 모두 필요   |
+| GET/PUT   | `/admin/inquiries`, `/admin/inquiries/{id}/answer`                                                                                             | inquiry.answer                           |
+| CRUD      | `/admin/faqs`                                                                                                                                  | inquiry.answer                           |
+| GET/PUT   | `/admin/policies`, `/admin/policies/{key}` `{ body, effectiveAt }`                                                                             | policy.manage                            |
+| GET       | `/admin/audit-events`                                                                                                                          | audit.read                               |
+
+회원 목록의 `status=awaiting`은 법정대리인 확인 대기 중인 신청, `status=active`는 승인 대기를 제외한 정상 회원이다. 회원번호로 정확히 검색할 수 있으며 키오스크 전용 회원은 이메일과 비밀번호를 사용하지 않는다.
+
+시설 예약 목록의 `status`에는 `reserved`(입실 전), `inUse`(이용 중), `checkedOut`(퇴실 완료), `unclaimed`(미입실), `cancelled`(취소)를 사용한다. 기존 `approved`는 당일 대시보드에서 취소되지 않은 확정 건 전체를 조회할 때 사용한다. 시작 후 10분 동안 입실하지 않으면 현장 이용에 개방한다. 자동 개방 처리 시 `status=cancelled`와 `noShowAt`을 함께 저장한다. `noShowAt`이 있으면 처리 직전과 동일하게 미입실 목록에 표시하고 일반 취소에서 제외한다.
 
 모든 관리자 변경은 서버가 감사 이벤트(`actor, action, target, summary, at`)를 남긴다. 개인정보 원문은 summary 에 넣지 않는다.
 
@@ -116,7 +133,7 @@
 | 처리                                                      | kind               | link                               |
 | --------------------------------------------------------- | ------------------ | ---------------------------------- |
 | 프로그램 신청 승인·반려 (`/admin/applications/decisions`) | `application`      | `/my/applications/{id}`            |
-| 공간 예약 확정·반려                                       | `reservation`      | `/my#reservations`                 |
+| 공간 예약 즉시 확정·관리자 취소                           | `reservation`      | `/my#reservations`                 |
 | 동아리 가입 승인·반려                                     | `club_application` | 승인 `/clubs/{clubId}`, 반려 `/my` |
 | 1:1 문의 답변 등록·수정                                   | `inquiry`          | `/qna/{id}`                        |
 | 공지 (서버 정책에 따라 선택)                              | `notice`           | `/notices/{id}`                    |

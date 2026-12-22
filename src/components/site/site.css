@@ -86,9 +86,6 @@
   max-width: 1800px;
   padding-inline: clamp(16px, 3.2vw, 64px);
 }
-.site-header:not(.is-scrolled) .full-navigation {
-  display: none;
-}
 .site-header > .container-page > a:first-child {
   min-width: 0;
   flex-shrink: 1;
@@ -101,13 +98,11 @@
 .site-header > .container-page > div {
   flex-shrink: 0;
 }
-.site-header:not(.is-scrolled) .compact-navigation {
-  display: grid;
-}
 .site-header > .container-page nav a,
 .site-header > .container-page > div :is(a, button) {
   color: inherit;
 }
+.site-header:not(.is-scrolled) > .container-page nav a:is(:hover, [aria-current='page']),
 .site-header:not(.is-scrolled):not(.over-film) > .container-page > div :is(a, button):hover {
   background: #e9e1d9;
 }
@@ -124,7 +119,8 @@
   border: 0;
   border-radius: 999px;
   font-size: 15px;
-  padding: 0 16px;
+  white-space: nowrap;
+  padding: 0 clamp(8px, 1.2vw, 16px);
 }
 .site-header > .container-page nav a:is(:hover, [aria-current='page']),
 .site-header > .container-page > div :is(a, button):hover {

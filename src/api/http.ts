@@ -123,6 +123,7 @@ export const httpClient: ApiClient = {
       request('POST', '/auth/password-reset/confirm', { body: { token, password } }),
   },
   me: {
+    completeMembership: (body) => request('PUT', '/me/membership', { body }),
     profilePhoto: () => request('GET', '/me/profile/photo'),
     setProfilePhoto: (image) => request('PUT', '/me/profile/photo', { body: { image } }),
     updateProfile: (input) => request('PATCH', '/me/profile', { body: input }),
@@ -270,8 +271,8 @@ export const httpClient: ApiClient = {
       list: () => request('GET', '/admin/spaces'),
       update: (id, input) => request('PUT', `/admin/spaces/${enc(id)}`, { body: input }),
       reservations: (query) => request('GET', '/admin/reservations', { query: { ...query } }),
-      decideReservation: (id, decision, reason) =>
-        request('POST', `/admin/reservations/${enc(id)}/decision`, { body: { decision, reason } }),
+      changeStatus: (id, action, reason) =>
+        request('POST', '/admin/reservations/' + enc(id) + '/status', { body: { action, reason } }),
     },
     inquiries: {
       list: (query) => request('GET', '/admin/inquiries', { query: { ...query } }),

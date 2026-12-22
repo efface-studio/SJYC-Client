@@ -91,12 +91,16 @@ describe('mock adapter — 서버 규칙 재현', () => {
 
   it('공간 예약: 겹치는 시간은 거부하고 다른 사람 문의는 보이지 않는다', async () => {
     await login('member@demo.test');
-    const date = firstReservableDate(todayKst());
+    const date = firstReservableDate(addDays(todayKst(), 8), '08:00');
+    const companionNos = createSeed()
+      .users.slice(1, 3)
+      .map((user) => user.memberNo!);
     await api.spaces.reserve('s-media', {
       date,
       startTime: '10:00',
       endTime: '12:00',
       headcount: 3,
+      companionNos,
       phone: '01012345678',
       purpose: '영상 편집 모임',
       agreePrivacy: 'on',
@@ -107,6 +111,7 @@ describe('mock adapter — 서버 규칙 재현', () => {
         startTime: '11:00',
         endTime: '13:00',
         headcount: 3,
+        companionNos,
         phone: '01012345678',
         purpose: '영상 편집 모임',
         agreePrivacy: 'on',
@@ -131,7 +136,7 @@ describe('mock adapter — 서버 규칙 재현', () => {
   it('직원이 신청·예약·가입·문의를 처리하면 본인에게만 알림이 생긴다', async () => {
     await login('staff@demo.test');
     await api.admin.applications.decide(['a-1'], 'rejected', '정원 조정');
-    await api.admin.spaces.decideReservation('r-2', 'approved', null);
+    await api.admin.spaces.changeStatus('r-2', 'cancel', '시설 보수');
     await api.admin.clubs.decideApplication('ca-1', 'approved', null);
     await api.admin.inquiries.answer('q-2', '체육관은 최소 인원 제한이 없습니다.');
     await api.auth.logout();

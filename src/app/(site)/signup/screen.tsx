@@ -8,6 +8,7 @@ import { api, errorMessage, isApiError } from '@/api';
 import { Button } from '@/components/ui/button';
 import { CheckboxField, FormError, PasswordField, TextField } from '@/components/ui/field';
 import { birthDateError, confirmFeedback, earliestBirthDate } from '@/domain/signup-feedback';
+import { MemberFields } from '@/features/auth/member-fields';
 import { SignupEmailField } from '@/features/auth/signup-email-field';
 import { SignupPasswordRules } from '@/features/auth/signup-password-rules';
 import { todayKst } from '@/lib/format';
@@ -80,7 +81,7 @@ export default function SignupPage() {
           }}
           className="space-y-4"
         >
-          <TextField label="이름" name="name" autoComplete="name" required error={errors.name} />
+          <TextField label="실제 이용자 이름" name="name" autoComplete="name" required error={errors.name} />
           <SignupEmailField error={errors.email} onEdit={() => setErrors((old) => ({ ...old, email: '' }))} />
           <div>
             <PasswordField
@@ -112,7 +113,8 @@ export default function SignupPage() {
             error={errors.passwordConfirm || (match !== '일치합니다.' ? match : undefined)}
           />
           <TextField
-            label="생년월일"
+            label="실제 이용자 생년월일"
+            hint="시설을 이용할 본인의 생년월일을 직접 입력해 주세요."
             type="date"
             name="birthDate"
             autoComplete="bday"
@@ -124,8 +126,9 @@ export default function SignupPage() {
               setErrors((old) => ({ ...old, birthYear: '' }));
             }}
             required
-            error={errors.birthYear}
+            error={errors.birthYear || errors.birthDate}
           />
+          <MemberFields birth={birthDate} errors={errors} />
 
           <TextField
             label="휴대전화"
