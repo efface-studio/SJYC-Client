@@ -21,6 +21,12 @@ export const OSS_WEB: OssPackage[] = [
     url: 'https://github.com/lukeed/clsx',
   },
   {
+    name: 'jsqr',
+    version: '1.4.0',
+    license: 'Apache-2.0',
+    url: 'https://github.com/cozmo/jsQR',
+  },
+  {
     name: 'lucide-react',
     version: '1.58.0',
     license: 'ISC',

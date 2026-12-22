@@ -10,6 +10,7 @@ import {
   DoorOpen,
   CalendarDays,
   Package,
+  UserRoundPlus,
   LayoutGrid,
   Wifi,
   Settings,
@@ -21,6 +22,7 @@ import type { Guest, RentalApi } from '@/domain/rental';
 import { rentalApi } from '@/api/rentals';
 import { useList } from './fields';
 import { Programs, Rooms, MineAction, GuestVisit, MemberForm, titles, type Kind } from './flows';
+import { KioskSignup, SpaceIdentity } from './membership';
 import { RentalDesk } from './rental-desk';
 const deviceState = () => httpRequest<{ paired: boolean; wifi: string }>('GET', '/kiosk/device');
 const groups = [
@@ -49,7 +51,7 @@ function Clock() {
   );
 }
 export function Kiosk() {
-  const [kind, setKind] = useState<Kind | 'pair' | null>(null),
+  const [kind, setKind] = useState<Kind | 'pair' | 'signup' | null>(null),
     [done, setDone] = useState(''),
     [turn, setTurn] = useState(0);
   const [seconds, setSeconds] = useState(30),
@@ -156,6 +158,7 @@ export function Kiosk() {
             <nav className="ks-quick" aria-label="기타 이용">
               {(
                 [
+                  { kind: 'signup', label: '회원가입', icon: UserRoundPlus },
                   { kind: 'rent', label: '물품 대여', icon: Package },
                   { kind: 'board', label: '이용 현황', icon: LayoutGrid },
                   { kind: 'wifi', label: '와이파이', icon: Wifi },
@@ -192,7 +195,15 @@ export function Kiosk() {
             </div>
             <div className="ks-panel">
               <h1 ref={heading} tabIndex={-1}>
-                {done ? '이용 완료' : kind === 'pair' ? '단말기 등록' : kind ? titles[kind] : ''}
+                {done
+                  ? '이용 완료'
+                  : kind === 'pair'
+                    ? '단말기 등록'
+                    : kind === 'signup'
+                      ? '회원가입'
+                      : kind
+                        ? titles[kind]
+                        : ''}
               </h1>
               {done ? (
                 <div className="ks-success">
@@ -234,10 +245,19 @@ export function Kiosk() {
                     등록
                   </button>
                 </form>
+              ) : kind === 'signup' ? (
+                <KioskSignup />
               ) : kind === 'wifi' ? (
                 <p>{device.value?.wifi || '와이파이 접속 정보는 2층 사무실에 문의해 주세요.'}</p>
               ) : (
-                kind && <Flow key={turn + '-' + kind} kind={kind} complete={complete} />
+                kind && (
+                  <Flow
+                    key={turn + '-' + kind}
+                    kind={kind}
+                    complete={complete}
+                    signup={() => setKind('signup')}
+                  />
+                )
               )}
             </div>
           </>
@@ -247,7 +267,9 @@ export function Kiosk() {
   );
 }
 type Member = { token: string; name: string };
-function Flow({ kind, complete }: { kind: Kind; complete: (m: string) => void }) {
+function Flow({ kind, complete, signup }: { kind: Kind; complete: (m: string) => void; signup: () => void }) {
+  const [passwordLogin, setPasswordLogin] = useState(false);
+  const spaceAction = kind === 'reserve' || kind === 'start' || kind === 'end';
   const [member, setMember] = useState<Member | null>(null),
     [verified, setVerified] = useState(false),
     [guest, setGuest] = useState<Guest | null>(null);
@@ -336,11 +358,23 @@ function Flow({ kind, complete }: { kind: Kind; complete: (m: string) => void })
           </button>
         </div>
       );
+    else if (spaceAction && !passwordLogin)
+      identity = (
+        <SpaceIdentity
+          accept={(m) => {
+            accept(m);
+            setVerified(true);
+          }}
+          signup={signup}
+          login={kind === 'end' ? () => setPasswordLogin(true) : undefined}
+        />
+      );
     else identity = <MemberForm accept={accept} />;
   }
   let content;
-  if (kind === 'board' || kind === 'reserve')
-    content = <Rooms token={member?.token ?? ''} board={kind === 'board'} act={act} identity={identity} />;
+  if (spaceAction && identity) content = identity;
+  else if (kind === 'board' || kind === 'reserve')
+    content = <Rooms token={member?.token ?? ''} board={kind === 'board'} act={act} />;
   else if (kind === 'enroll') content = <Programs act={act} identity={identity} />;
   else if (kind === 'rent')
     content = (

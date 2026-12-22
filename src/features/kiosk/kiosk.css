@@ -174,7 +174,7 @@
 }
 .ks-quick {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
 .ks-quick button {
@@ -238,8 +238,7 @@
 .ks-choice p {
   width: 100%;
 }
-.ks label:not(:has(input[type='checkbox'])),
-.ks-form label {
+.ks label:not([for]):not(:has(input[type='checkbox'])) {
   display: grid;
   gap: 6px;
   font-weight: 650;
@@ -260,6 +259,16 @@
   background: #fff;
   color: var(--ink);
   min-width: 0;
+}
+.ks-form label.ks-consent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  font-weight: 650;
+}
+.ks-form label[for] {
+  display: block;
 }
 .ks input[type='checkbox'] {
   width: 20px;
@@ -419,6 +428,7 @@
     margin: 22px 0;
   }
   .ks-quick {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
   }
   .ks-quick button {
