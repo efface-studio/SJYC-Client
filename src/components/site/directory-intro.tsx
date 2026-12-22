@@ -12,11 +12,11 @@ const directories = {
     action: '프로그램 찾기',
   },
   spaces: {
-    title: '공간 예약',
-    lead: '연습하는 날도, 함께 모이는 날도. 활동에 맞는 센터 공간을 찾아보세요.',
+    title: '시설 이용',
+    lead: '지점별 공간을 예약하거나 필요한 물품을 빌려 보세요.',
     photo: '/media/spaces/gym.webp',
     alt: '중구청소년센터 실내 체육관',
-    action: '층별 공간 보기',
+    action: '공간 예약·물품 대여 보기',
   },
   clubs: {
     title: '동아리',

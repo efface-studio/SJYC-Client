@@ -5,7 +5,8 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
-import { api } from '@/api';
+import { calendarQuery } from '@/api/calendar';
+import { BranchFilter, branchName } from '@/components/site/branch-filter';
 import { PageHeader } from '@/components/ui/page-header';
 import { ErrorState, ListSkeleton } from '@/components/ui/states';
 import type { Program } from '@/domain/types';
@@ -37,7 +38,7 @@ function AgendaList({ title, programs, empty }: { title: string; programs: Progr
                 <RecruitBadge program={p} />
                 <span className="mt-1 block font-semibold">{p.title}</span>
                 <span className="block text-sm text-ink-600 tabular-nums">
-                  운영 {formatPeriod(p.startsAt, p.endsAt)}
+                  {branchName(p)} · {p.place} · 운영 {formatPeriod(p.startsAt, p.endsAt)}
                 </span>
               </Link>
             </li>
@@ -63,19 +64,28 @@ function CalendarView() {
         ? today
         : `${month}-01`;
 
-  // ponytail: 게시된 프로그램을 한 번에 받는다 (최대 100개). 늘어나면 서버에 기간(from·to) 조회를 추가한다.
-  const programs = useQuery({
-    queryKey: ['programs', { pageSize: 100 }],
-    queryFn: () => api.programs.list({ pageSize: 100 }),
-  });
-
-  const href = (m: string, d?: string) => `${pathname}?month=${m}${d ? `&date=${d}` : ''}`;
-  const items = programs.data?.items ?? [];
+  const programs = useQuery(calendarQuery(month));
+  const branch = params.get('branch') ?? '';
+  const href = (m: string, d?: string, b = branch) => {
+    const query = new URLSearchParams({ month: m });
+    if (d) query.set('date', d);
+    if (b) query.set('branch', b);
+    return pathname + '?' + query.toString();
+  };
+  const available = programs.data ?? [];
+  const items = available.filter((p) => !branch || branchName(p) === branch);
   const day = programsOn(selected, items);
 
   return (
     <>
-      <div className="flex items-center justify-between gap-2 border-t-2 border-ink-900 pt-3">
+      <div className="mb-4 flex justify-end">
+        <BranchFilter
+          items={branch ? [...available, { branch }] : available}
+          value={branch}
+          onChange={(b) => router.replace(href(month, selected, b), { scroll: false })}
+        />
+      </div>
+      <div className="flex items-center justify-between gap-2 border-t border-line pt-3">
         <Link
           href={href(shiftMonth(month, -1))}
           aria-label={`이전 달 (${monthLabel(shiftMonth(month, -1))})`}
@@ -96,7 +106,10 @@ function CalendarView() {
       </div>
       {month !== today.slice(0, 7) && (
         <p className="text-center">
-          <Link href={pathname} className="inline-flex min-h-11 items-center text-sm font-semibold underline">
+          <Link
+            href={href(today.slice(0, 7), today)}
+            className="inline-flex min-h-11 items-center text-sm font-semibold underline"
+          >
             이번 달로 이동
           </Link>
         </p>

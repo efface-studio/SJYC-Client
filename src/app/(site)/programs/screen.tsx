@@ -1,5 +1,6 @@
 'use client';
 
+import ProgramCalendarPage from './calendar/screen';
 import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import Link from 'next/link';
@@ -161,7 +162,7 @@ function ProgramList() {
             description="검색어나 필터를 바꿔 다시 찾아보세요."
             action={
               (q || categoryId || status) && (
-                <Link href={pathname} className="font-semibold text-brand-700 underline">
+                <Link href={pathname + '?view=list'} className="font-semibold text-brand-700 underline">
                   필터 초기화
                 </Link>
               )
@@ -192,7 +193,11 @@ function ProgramList() {
   );
 }
 
-export default function ProgramsPage() {
+function ProgramDirectory() {
+  const params = useSearchParams();
+  const list =
+    params.get('view') === 'list' || ['q', 'page', 'status', 'category'].some((key) => params.has(key));
+  if (!list) return <ProgramCalendarPage />;
   return (
     <div className="directory-page directory-programs">
       <DirectoryIntro kind="programs" />
@@ -206,5 +211,13 @@ export default function ProgramsPage() {
         </Suspense>
       </div>
     </div>
+  );
+}
+
+export default function ProgramsPage() {
+  return (
+    <Suspense fallback={<ListSkeleton rows={3} />}>
+      <ProgramDirectory />
+    </Suspense>
   );
 }

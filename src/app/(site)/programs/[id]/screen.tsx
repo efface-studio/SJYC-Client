@@ -138,6 +138,7 @@ export default function ProgramDetailPage({ initial }: { initial?: PublicRecord 
           <dl className="border-t border-line-strong">
             <Row label="분류">{categoryName(p.categoryId)}</Row>
             <Row label="대상">{p.target}</Row>
+            <Row label="지점">{p.branch ?? '중구청소년센터'}</Row>
             <Row label="장소">{p.place}</Row>
             <Row label="운영 기간">{formatPeriod(p.startsAt, p.endsAt)}</Row>
             <Row label="모집 기간">

@@ -51,7 +51,7 @@ export function ProgramRow({ program, categoryName }: { program: Program; catego
     <Link href={`/programs/${program.id}`} className="program-row group">
       <div className="min-w-0">
         <p className="text-[13px] text-ink-600">
-          {[categoryName, program.target].filter(Boolean).join(' · ')}
+          {[program.branch ?? '중구청소년센터', categoryName, program.target].filter(Boolean).join(' · ')}
         </p>
         <h3 className="group-hover:underline">{program.title}</h3>
         <p className="line-clamp-1 text-sm text-ink-600">{program.summary}</p>
@@ -67,8 +67,8 @@ export function ProgramRow({ program, categoryName }: { program: Program; catego
 }
 
 const VIEWS = [
-  { key: 'list', href: '/programs', label: '목록' },
-  { key: 'calendar', href: '/programs/calendar', label: '달력' },
+  { key: 'calendar', href: '/programs', label: '달력' },
+  { key: 'list', href: '/programs?view=list', label: '목록' },
 ] as const;
 
 /** 프로그램 목록 ↔ 일정 달력 전환 */
